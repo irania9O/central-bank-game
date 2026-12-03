@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>بانک مرکزی — بازی نظریه مقداری پول</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🏛️ بانک مرکزی <small>بازی نظریه مقداری پول</small></div>
+    <div class="status">
+      <span id="scenario-name"></span>
+      <span class="pill">سال <b id="year">۰</b><span id="year-limit"></span></span>
+    </div>
+    <div class="topbar-buttons">
+      <button id="btn-cards" class="ghost">📚 دانشنامه <span id="cards-count"></span></button>
+      <button id="btn-menu" class="ghost">☰ منو</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- صحنه شهر -->
+    <section class="panel scene-panel" id="scene-panel">
+      <svg id="scene" viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="news-flash" class="news-flash hidden"></div>
+    </section>
+
+    <!-- کنترل‌های بانک مرکزی -->
+    <section class="panel controls" id="controls">
+      <h2>🎛️ تصمیم‌های بانک مرکزی</h2>
+      <label class="control">
+        <span>تغییر حجم پول نقد (M)</span>
+        <input type="range" id="money" min="-20" max="50" step="1" value="0">
+        <output id="money-out">۰٪</output>
+        <small class="hint">مثبت = چاپ پول · منفی = جمع کردن پول</small>
+      </label>
+      <label class="control">
+        <span>نسبت ذخیره قانونی بانک‌ها</span>
+        <input type="range" id="reserve" min="5" max="50" step="1" value="10">
+        <output id="reserve-out">۱۰٪</output>
+        <small class="hint">کمتر = بانک‌ها وام بیشتری می‌دهند ← سپرده (M′) بیشتر</small>
+      </label>
+      <div id="forced-note" class="forced hidden"></div>
+      <button id="btn-next" class="primary">پایان سال ▶</button>
+      <div class="goal" id="goal"></div>
+    </section>
+
+    <!-- تابلوی معادله -->
+    <section class="panel equation" id="equation">
+      <h2>🧮 معادله مبادله (فیشر)</h2>
+      <div class="eq-line" dir="ltr">
+        <span class="term" data-tip="پول نقد"><b>M</b><i id="eq-M"></i></span>×
+        <span class="term" data-tip="سرعت گردش نقد"><b>V</b><i id="eq-V"></i></span>+
+        <span class="term" data-tip="سپرده‌های بانکی"><b>M′</b><i id="eq-M2"></i></span>×
+        <span class="term" data-tip="سرعت گردش سپرده"><b>V′</b><i id="eq-V2"></i></span>=
+        <span class="term" data-tip="سطح قیمت"><b>P</b><i id="eq-P"></i></span>×
+        <span class="term" data-tip="حجم معاملات (تولید)"><b>T</b><i id="eq-T"></i></span>
+      </div>
+      <div class="eq-total" id="eq-total"></div>
+      <div class="eq-line small" dir="ltr">
+        <span>Cambridge: <b>k = 1/V</b> = <i id="eq-k"></i></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>تورم امسال</span><b id="st-infl"></b></div>
+        <div class="stat"><span>بیکاری</span><b id="st-unemp"></b></div>
+        <div class="stat"><span>رشد تولید</span><b id="st-growth"></b></div>
+        <div class="stat"><span>قیمت یک نان</span><b id="st-bread"></b></div>
+      </div>
+      <canvas id="chart" width="560" height="200"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--c-price)"></i>قیمت (P)</span>
+        <span><i style="background:var(--c-money)"></i>کل پول (M+M′)</span>
+        <span><i style="background:var(--c-output)"></i>تولید (T)</span>
+        <span><i style="background:var(--c-vel)"></i>سرعت (V)</span>
+      </div>
+    </section>
+
+    <!-- روزنامه -->
+    <section class="panel newspaper" id="newspaper">
+      <h2>📰 روزنامه اقتصاد</h2>
+      <div id="news-list"></div>
+    </section>
+  </main>
+
+  <!-- پنجره‌ها -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <div id="tutorial" class="tutorial hidden">
+    <div class="tutorial-text" id="tutorial-text"></div>
+    <button id="tutorial-next" class="primary">بعدی</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="model.js"></script>
+  <script src="content.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+:root {
+  --bg: #f4efe4;
+  --panel: #fffaf0;
+  --ink: #2b2a33;
+  --muted: #7a7466;
+  --line: #e2d8c3;
+  --accent: #1f6f5c;
+  --accent-2: #c9842b;
+  --bad: #b8433a;
+  --good: #2f8a4c;
+  --c-price: #c0392b;
+  --c-money: #c9842b;
+  --c-output: #1f6f5c;
+  --c-vel: #6c5ce7;
+  --radius: 14px;
+  font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+}
+button, input, output { font-family: inherit; font-size: inherit; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.hidden { display: none !important; }
+
+/* نوار بالا */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 20px; background: var(--accent); color: #fff;
+}
+.brand { font-weight: 800; font-size: 19px; }
+.brand small { font-weight: 400; opacity: .8; font-size: 13px; margin-inline-start: 6px; }
+.status { display: flex; gap: 10px; align-items: center; }
+.pill { background: rgba(255,255,255,.15); padding: 2px 12px; border-radius: 99px; }
+.topbar-buttons { display: flex; gap: 8px; }
+
+button { cursor: pointer; border: none; border-radius: 10px; padding: 8px 16px; }
+button.primary { background: var(--accent-2); color: #fff; font-weight: 800; font-size: 17px; }
+button.primary:hover { filter: brightness(1.08); }
+button.primary:disabled { opacity: .5; cursor: default; }
+button.ghost { background: rgba(255,255,255,.15); color: inherit; }
+button.ghost:hover { background: rgba(255,255,255,.28); }
+button.secondary { background: var(--line); color: var(--ink); }
+
+/* چیدمان */
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  grid-template-areas:
+    "scene scene scene"
+    "controls equation news";
+  gap: 14px;
+  padding: 14px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  position: relative;
+}
+.scene-panel { grid-area: scene; padding: 6px; overflow: hidden; }
+.controls { grid-area: controls; display: flex; flex-direction: column; gap: 14px; }
+.equation { grid-area: equation; }
+.newspaper { grid-area: news; max-height: 560px; overflow-y: auto; }
+
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; grid-template-areas: "scene" "controls" "equation" "news"; }
+}
+
+/* صحنه */
+#scene { width: 100%; height: auto; display: block; }
+#scene text { font-family: 'Vazirmatn', Tahoma, sans-serif; }
+.building-label { font-size: 15px; font-weight: 800; fill: var(--ink); }
+.building-info { font-size: 13px; fill: var(--muted); }
+.price-tag { font-size: 14px; font-weight: 800; fill: var(--c-price); }
+.news-flash {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  background: #fff3cd; border: 2px solid var(--accent-2); border-radius: 12px;
+  padding: 6px 18px; font-weight: 600; box-shadow: 0 4px 14px rgba(0,0,0,.1);
+  max-width: 90%; text-align: center;
+}
+
+/* کنترل‌ها */
+.control { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.control > span { grid-column: 1 / -1; font-weight: 600; }
+.control input { width: 100%; accent-color: var(--accent); }
+.control output { font-weight: 800; min-width: 52px; text-align: center; color: var(--accent); }
+.control .hint { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.forced {
+  background: #fde8e6; border: 1px solid var(--bad); color: var(--bad);
+  border-radius: 10px; padding: 8px 10px; font-size: 13px;
+}
+.goal { font-size: 13px; color: var(--muted); border-top: 1px dashed var(--line); padding-top: 10px; }
+.goal b { color: var(--ink); }
+
+/* معادله */
+.eq-line {
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 6px; font-size: 20px; font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+.eq-line.small { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.term {
+  display: inline-flex; flex-direction: column; align-items: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  padding: 2px 10px; min-width: 64px; position: relative; transition: background .4s;
+}
+.term b { font-size: 20px; }
+.term i { font-style: normal; font-size: 13px; color: var(--muted); }
+.term.flash-up { background: #ffe1c2; }
+.term.flash-down { background: #d6eefc; }
+.term:hover::after {
+  content: attr(data-tip); position: absolute; bottom: 110%;
+  background: var(--ink); color: #fff; font-size: 12px; padding: 2px 8px;
+  border-radius: 6px; white-space: nowrap; direction: rtl;
+}
+.eq-total { text-align: center; color: var(--muted); font-size: 13px; margin-top: 6px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: 10px; text-align: center; padding: 4px; }
+.stat span { display: block; font-size: 12px; color: var(--muted); }
+.stat b { font-size: 18px; }
+.up { color: var(--bad); }
+.down { color: #2471a3; }
+.ok { color: var(--good); }
+#chart { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: 12px; margin-top: 4px; }
+.legend i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-inline-end: 4px; vertical-align: middle; }
+
+/* روزنامه */
+.news-item {
+  border-bottom: 1px solid var(--line); padding: 8px 0;
+  animation: fade-in .5s ease;
+}
+.news-item:first-child { background: #fff8e8; margin: 0 -8px; padding: 8px; border-radius: 10px; }
+.news-item h3 { margin: 0; font-size: 14px; }
+.news-item p { margin: 4px 0 0; font-size: 13px; }
+.news-item .lesson { color: var(--accent); font-weight: 600; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; } }
+
+/* پنجره‌ها */
+.modal {
+  position: fixed; inset: 0; background: rgba(30, 28, 40, .55);
+  display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+}
+.modal-box {
+  background: var(--panel); border-radius: 18px; padding: 24px 28px;
+  max-width: 820px; width: 100%; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+.modal-box h1 { margin: 0 0 6px; font-size: 24px; }
+.modal-box .sub { color: var(--muted); margin: 0 0 16px; }
+.scenario-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.scenario-card {
+  text-align: right; background: #fff; border: 2px solid var(--line); border-radius: 14px;
+  padding: 12px 14px; color: var(--ink); line-height: 1.7;
+}
+.scenario-card:hover { border-color: var(--accent); }
+.scenario-card b { font-size: 16px; display: block; }
+.scenario-card small { color: var(--muted); }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-start; margin-top: 18px; }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.ecard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.ecard h3 { margin: 0 0 2px; font-size: 16px; }
+.ecard .era { font-size: 12px; color: var(--muted); }
+.ecard p { font-size: 13px; margin: 6px 0 0; }
+.ecard .formula { direction: ltr; text-align: center; font-weight: 800; color: var(--accent); margin-top: 6px; }
+.ecard.locked { opacity: .55; background: repeating-linear-gradient(45deg, #faf6ec, #faf6ec 8px, #f1eadb 8px, #f1eadb 16px); }
+.ecard.locked p { font-style: italic; }
+.ecard.new { border: 2px solid var(--accent-2); }
+
+.score { font-size: 42px; font-weight: 800; text-align: center; margin: 8px 0; }
+.result-list { padding-inline-start: 20px; }
+
+/* آموزش */
+.tutorial {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--ink); color: #fff; border-radius: 16px; padding: 14px 20px;
+  max-width: 640px; width: calc(100% - 32px); z-index: 40;
+  display: flex; gap: 16px; align-items: center; box-shadow: 0 10px 40px rgba(0,0,0,.35);
+}
+.tutorial-text { flex: 1; font-size: 14px; }
+.tutorial-text b { color: #ffd38a; }
+.highlight { outline: 4px solid var(--accent-2); outline-offset: 3px; border-radius: var(--radius); transition: outline .3s; }
+
+.toast {
+  position: fixed; top: 70px; left: 20px; background: var(--accent); color: #fff;
+  padding: 10px 16px; border-radius: 12px; z-index: 60; box-shadow: 0 6px 20px rgba(0,0,0,.2);
+  cursor: pointer; animation: fade-in .4s ease;
+}
