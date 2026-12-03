@@ -91,8 +91,8 @@
 
     checkUnlocks(prev, s, prevR, shock);
     addNews(makeNews(prev, s, shock));
-    scene.inject(game.policy.moneyChange);
     render(prev);
+    scene.yearEnd(prev, s, game.policy.moneyChange);
 
     if (tstep) { game.tut++; showTutorial(); }
     if (!checkEnd()) { rollEvent(); applyForced(); }
@@ -133,6 +133,7 @@
     game.unlocked.add(id);
     game.fresh.add(id);
     saveCards();
+    sound.unlock();
     toast('📚 کارت تازه: <b>' + CARDS[id].title + '</b> — برای خواندن کلیک کن', () => showCards());
     updateCardCount();
   }
@@ -364,166 +365,9 @@
     return out;
   }
 
-  // ---------- صحنه شهر ----------
-  const scene = (function () {
-    const svg = $('#scene');
-    const B = {
-      cb: { x: 880, y: 95, icon: '🏛️', name: 'بانک مرکزی', color: '#1f6f5c' },
-      bank: { x: 690, y: 95, icon: '🏦', name: 'بانک تجاری', color: '#2471a3' },
-      factory: { x: 500, y: 215, icon: '🏭', name: 'کارخانه', color: '#7f8c8d' },
-      homes: { x: 300, y: 95, icon: '🏘️', name: 'خانوارها', color: '#c9842b' },
-      shop: { x: 110, y: 215, icon: '🏪', name: 'بازار', color: '#c0392b' },
-    };
-    // مسیر چرخش پول: کارخانه ← خانوارها ← بازار ← کارخانه
-    const loop = [B.factory, B.homes, B.shop, { x: 300, y: 300 }, B.factory];
-    const info = {};
-    let workers = [];
-    let coins = [];
-    let bursts = [];
-    let speed = 1;
-    let target = 12;
-    let last = 0;
-
-    const el = (tag, attrs, parent) => {
-      const e = document.createElementNS(SVGNS, tag);
-      for (const k in attrs) e.setAttribute(k, attrs[k]);
-      (parent || svg).appendChild(e);
-      return e;
-    };
-    const text = (x, y, str, cls, parent) => { const t = el('text', { x, y, 'text-anchor': 'middle', class: cls }, parent); t.textContent = str; return t; };
-
-    function arrow(a, b, label, dashed, color) {
-      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
-      const ux = dx / L, uy = dy / L, off = 62;
-      const x1 = a.x + ux * off, y1 = a.y + uy * off, x2 = b.x - ux * off, y2 = b.y - uy * off;
-      el('line', { x1, y1, x2, y2, stroke: color || '#cbbfa6', 'stroke-width': 3, 'stroke-dasharray': dashed ? '8 6' : '', 'marker-end': 'url(#arr)' });
-      if (label) text((x1 + x2) / 2, (y1 + y2) / 2 - 8, label, 'building-info');
-    }
-
-    function build() {
-      svg.innerHTML = '';
-      const defs = el('defs', {});
-      const m = el('marker', { id: 'arr', viewBox: '0 0 10 10', refX: 8, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, defs);
-      el('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#b5a98f' }, m);
-      const glow = el('radialGradient', { id: 'gold' }, defs);
-      el('stop', { offset: '0%', 'stop-color': '#fff6c2' }, glow);
-      el('stop', { offset: '100%', 'stop-color': '#e0a526' }, glow);
-
-      // زمین
-      el('rect', { x: 0, y: 0, width: 1000, height: 320, fill: '#eaf4f0', rx: 12 });
-      el('rect', { x: 0, y: 270, width: 1000, height: 50, fill: '#dfeadf' });
-
-      arrow(B.cb, B.bank, 'پول تازه', true, '#1f6f5c');
-      arrow(B.bank, B.factory, 'وام', true, '#2471a3');
-      arrow(B.factory, B.homes, 'دستمزد');
-      arrow(B.homes, B.shop, 'خرید');
-      // بازگشت درآمد فروش از بازار به کارخانه (از پایین)
-      el('path', { d: 'M 160 260 Q 300 320 440 260', fill: 'none', stroke: '#cbbfa6', 'stroke-width': 3, 'marker-end': 'url(#arr)' });
-      text(300, 312, 'درآمد فروش', 'building-info');
-
-      for (const k in B) {
-        const b = B[k];
-        const g = el('g', {});
-        el('rect', { x: b.x - 58, y: b.y - 58, width: 116, height: 92, rx: 16, fill: '#fff', stroke: b.color, 'stroke-width': 3 }, g);
-        text(b.x, b.y - 8, b.icon, '', g).setAttribute('font-size', '42');
-        text(b.x, b.y + 26, b.name, 'building-label', g);
-        info[k] = text(b.x, b.y + 54, '', k === 'shop' ? 'price-tag' : 'building-info', g);
-      }
-      // کارگرها زیر خانوارها
-      workers = [];
-      for (let i = 0; i < 10; i++) {
-        const x = B.homes.x - 63 + i * 14, y = B.homes.y - 76;
-        const w = el('g', {});
-        el('circle', { cx: x, cy: y - 7, r: 4 }, w);
-        el('rect', { x: x - 4, y: y - 2, width: 8, height: 10, rx: 3 }, w);
-        workers.push(w);
-      }
-      text(B.homes.x, B.homes.y - 92, 'کارگرها (خاکستری = بیکار)', 'building-info');
-      coins = []; bursts = [];
-    }
-
-    // موقعیت روی مسیر حلقه با پارامتر t در [0,1)
-    const segs = [];
-    function prepLoop() {
-      let total = 0;
-      for (let i = 0; i < loop.length - 1; i++) {
-        const L = Math.hypot(loop[i + 1].x - loop[i].x, loop[i + 1].y - loop[i].y);
-        segs.push({ a: loop[i], b: loop[i + 1], L, start: total });
-        total += L;
-      }
-      segs.forEach((s) => { s.start /= total; s.L /= total; });
-    }
-    function posOnLoop(t) {
-      const s = segs.find((g) => t >= g.start && t < g.start + g.L) || segs[segs.length - 1];
-      const u = (t - s.start) / s.L;
-      return { x: s.a.x + (s.b.x - s.a.x) * u, y: s.a.y + (s.b.y - s.a.y) * u };
-    }
-
-    function syncCoins() {
-      while (coins.length < target) {
-        const deposit = coins.length % 2 === 1;
-        const c = el('circle', { r: 7, fill: deposit ? '#5dade2' : 'url(#gold)', stroke: deposit ? '#2471a3' : '#b9770e', 'stroke-width': 1.5 });
-        coins.push({ el: c, t: Math.random() });
-      }
-      while (coins.length > target) coins.pop().el.remove();
-    }
-
-    function frame(ts) {
-      const dt = Math.min(0.05, (ts - last) / 1000 || 0);
-      last = ts;
-      coins.forEach((c) => {
-        c.t = (c.t + dt * 0.08 * speed) % 1;
-        const p = posOnLoop(c.t);
-        c.el.setAttribute('cx', p.x); c.el.setAttribute('cy', p.y);
-      });
-      bursts = bursts.filter((b) => {
-        b.u += dt * 0.6;
-        if (b.u >= 1) { b.el.remove(); return false; }
-        if (b.u < 0) return true;
-        const path = b.path, n = path.length - 1;
-        const seg = Math.min(n - 1, Math.floor(b.u * n)), uu = b.u * n - seg;
-        const a = path[seg], c = path[seg + 1];
-        b.el.setAttribute('cx', a.x + (c.x - a.x) * uu + b.jx);
-        b.el.setAttribute('cy', a.y + (c.y - a.y) * uu + b.jy);
-        return true;
-      });
-      requestAnimationFrame(frame);
-    }
-
-    function reset() { build(); }
-
-    function update(s) {
-      const f = s.history[0];
-      const ratio = (s.M + s.M2) / (f.M + f.M2);
-      target = Math.round(Math.min(40, Math.max(4, 12 + 8 * Math.log2(ratio))));
-      speed = s.V / f.V;
-      syncCoins();
-      info.cb.textContent = 'پول نقد: ' + big(s.M);
-      info.bank.textContent = 'سپرده: ' + big(s.M2) + ' · ذخیره ' + fa(s.r * 100) + '٪';
-      info.factory.textContent = 'تولید: ' + fa(s.T, 1) + ' از ' + fa(s.Tcap, 1);
-      info.homes.textContent = 'V = ' + fa(s.V, 2) + ' · k = ' + fa(1 / s.V, 2);
-      info.shop.textContent = '🍞 نان: ' + big(breadPrice(s.P)) + ' تومان';
-      const unemployed = Math.round(s.unemployment * 10);
-      workers.forEach((w, i) => w.setAttribute('fill', i < 10 - unemployed ? '#2b2a33' : '#c8c2b4'));
-    }
-
-    // پول تازه: سکه‌های طلایی از بانک مرکزی به بانک، کارخانه و خانوارها (اثر کانتیون)
-    function inject(g) {
-      if (Math.abs(g) < 0.005) return;
-      const n = Math.min(24, Math.round(Math.abs(g) * 40) + 3);
-      const path = g > 0 ? [B.cb, B.bank, B.factory, B.homes] : [B.bank, B.cb];
-      for (let i = 0; i < n; i++) {
-        const c = el('circle', { r: 8, fill: g > 0 ? 'url(#gold)' : '#aaa', stroke: g > 0 ? '#e67e22' : '#666', 'stroke-width': 2 });
-        bursts.push({ el: c, path, u: -i * 0.04, jx: (Math.random() - 0.5) * 24, jy: (Math.random() - 0.5) * 24 });
-      }
-      bursts.forEach((b) => { if (b.u < 0) b.el.setAttribute('cx', -50); });
-    }
-
-    prepLoop();
-    build();
-    requestAnimationFrame(frame);
-    return { reset, update, inject };
-  })();
+  // ---------- صحنه و صدا ----------
+  const sound = window.createSound();
+  const scene = window.createScene($('#scene'), { fa, big, breadPrice, sound });
 
   // ---------- کنترل‌ها ----------
   function readControls() {
@@ -608,6 +452,10 @@
   });
   $('#btn-menu').addEventListener('click', showMenu);
   $('#btn-cards').addEventListener('click', showCards);
+  const soundBtn = $('#btn-sound');
+  const soundIcon = () => (soundBtn.textContent = sound.isMuted() ? '🔇' : '🔊');
+  soundBtn.addEventListener('click', () => { sound.toggle(); soundIcon(); });
+  soundIcon();
 
   let toastTimer;
   function toast(html, onClick) {

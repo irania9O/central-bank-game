@@ -79,9 +79,21 @@ button.secondary { background: var(--line); color: var(--ink); }
 /* صحنه */
 #scene { width: 100%; height: auto; display: block; }
 #scene text { font-family: 'Vazirmatn', Tahoma, sans-serif; }
-.building-label { font-size: 15px; font-weight: 800; fill: var(--ink); }
-.building-info { font-size: 13px; fill: var(--muted); }
-.price-tag { font-size: 14px; font-weight: 800; fill: var(--c-price); }
+.trans { transition: fill 1.6s ease, stop-color 1.6s ease, opacity 1.6s ease; }
+.no-trans .trans { transition: none !important; }
+.price-board { transform-box: fill-box; transform-origin: center; }
+.price-board.pop { animation: pop .7s ease; }
+@keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.6); fill: #ffd23f; } 100% { transform: scale(1); } }
+.scene-panel { transition: box-shadow 1.6s; }
+body { transition: background 1.6s; }
+.topbar { transition: background 1.6s; }
+body[data-mood="recession"] { background: #e9e8e4; }
+body[data-mood="recession"] .topbar { background: #4f5d66; }
+body[data-mood="inflation"] { background: #f6e8d6; }
+body[data-mood="inflation"] .topbar { background: #a8561f; }
+body[data-mood="hyper"] { background: #ecd7cf; }
+body[data-mood="hyper"] .topbar { background: #7b241c; }
+body[data-mood="hyper"] .scene-panel { box-shadow: 0 0 0 3px #b8433a, 0 0 30px rgba(184,67,58,.45); }
 .news-flash {
   position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
   background: #fff3cd; border: 2px solid var(--accent-2); border-radius: 12px;
