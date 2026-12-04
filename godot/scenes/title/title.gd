@@ -1,7 +1,7 @@
 ## صفحه‌ی عنوان: شهر زنده در پس‌زمینه، نام بازی و منو
 extends Node2D
 
-const City := preload("res://scenes/level/city.gd")
+const City := preload("res://scenes/level/city3d.gd")
 const Modal := preload("res://scenes/common/modal.gd")
 const CardsView := preload("res://scenes/encyclopedia/cards_view.gd")
 
@@ -18,6 +18,7 @@ func _ready() -> void:
 	add_child(city)
 	econ = Economy.create()
 	city.update_state(econ, true)
+	city.show_info(false)
 
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -104,7 +105,7 @@ func _process(dt: float) -> void:
 
 func _draw() -> void:
 	var sky: Array = city.col.sky
-	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1600, 0), Vector2(1600, 330), Vector2(0, 330)]), PackedColorArray([sky[0].darkened(0.15), sky[0].darkened(0.15), sky[0], sky[0]]))
+	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(1600, 0), Vector2(1600, 330), Vector2(0, 330)]), PackedColorArray([sky[0].darkened(0.1), sky[0].darkened(0.1), sky[1].lerp(sky[0], 0.25), sky[1].lerp(sky[0], 0.25)]))
 
 
 func _cards() -> void:

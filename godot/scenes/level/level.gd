@@ -1,7 +1,7 @@
 ## یک مرحله‌ی بازی: مقدمه، حلقه‌ی سال، گفت‌وگوها و انتخاب‌ها، نوارهای رضایت، هدف و ستاره‌ها
 extends Node2D
 
-const City := preload("res://scenes/level/city.gd")
+const City := preload("res://scenes/level/city3d.gd")
 const Hud := preload("res://scenes/level/hud.gd")
 const Dialogue := preload("res://scenes/common/dialogue.gd")
 const Modal := preload("res://scenes/common/modal.gd")
