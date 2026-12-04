@@ -86,6 +86,7 @@ func _take_shot_later() -> void:
 	await get_tree().create_timer(float(debug.get("shot_delay", "3"))).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
+	img.convert(Image.FORMAT_RGB8)
 	img.save_png(debug.shot)
 	print("SHOT saved ", debug.shot)
 	get_tree().quit()

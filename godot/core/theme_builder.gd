@@ -74,7 +74,7 @@ static func build() -> Theme:
 	t.set_font("font", "Button", font_bold)
 	t.set_type_variation("PrimaryButton", "Button")
 	_button(t, "PrimaryButton", ACCENT2, Color.WHITE)
-	t.set_font_size("font_size", "PrimaryButton", 26)
+	t.set_font_size("font_size", "PrimaryButton", 23)
 	t.set_type_variation("SecondaryButton", "Button")
 	_button(t, "SecondaryButton", Color("efe7d6"), INK, LINE)
 	t.set_type_variation("GhostButton", "Button")
