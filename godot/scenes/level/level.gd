@@ -1,91 +1,423 @@
-## یک مرحله‌ی بازی: حلقه‌ی سال، رویدادها، اتصال مدل به شهر و رابط کاربری
+## یک مرحله‌ی بازی: مقدمه، حلقه‌ی سال، گفت‌وگوها و انتخاب‌ها، نوارهای رضایت، هدف و ستاره‌ها
 extends Node2D
 
 const City := preload("res://scenes/level/city.gd")
 const Hud := preload("res://scenes/level/hud.gd")
+const Dialogue := preload("res://scenes/common/dialogue.gd")
+const Modal := preload("res://scenes/common/modal.gd")
 
 const SANDBOX := {
-	"id": "sandbox", "title": "آزمایشگاه آزاد", "init": {}, "years": 0,
-	"events": ["cards", "hoard", "panic", "boom", "drought", "vUp", "vDown", "railway"], "event_chance": 0.35,
-	"reserve": true,
+	"id": "sandbox", "num": 0, "title": "آزمایشگاه آزاد", "place": "شهر تو", "start_year": 1900,
+	"init": {}, "years": 0, "reserve": true, "minister": true,
+	"events": ["cards", "hoard", "panic", "boom", "drought", "vUp", "vDown", "railway"], "event_chance": 0.3,
+	"random_choices": ["budget_gap", "election"], "choice_chance": 0.15,
+	"goal": {}, "goal_text": "هر آزمایشی دوست داری بکن و کارت‌های دانشنامه را جمع کن.",
+	"script": {},
 }
 
 var cfg: Dictionary
 var econ: Dictionary
 var policy := {"money_change": 0.0, "r": 0.10}
-var pending := ""
+var pending := {}          # رویداد سال پیش رو
+var forced := -100.0       # حداقل چاپ پول امسال (از انتخاب‌ها)
+var flags := {}
+var people := 70.0
+var gov := 70.0
+var stats := {"max_infl": 0.0, "max_unemp": 0.0, "good_years": 0, "win_year": -1, "reform_year": -1, "phase": 0, "streak": 0}
+var tips_done := {}
+var busy := true
+var over := false
+
 var city: Node2D
 var hud: Control
-var ui_layer: CanvasLayer
-var busy := false
+var dialogue: Control
+var modal: Control
 
 
 func _ready() -> void:
-	cfg = SANDBOX
+	var ch = GameState.params.get("chapter", null)
+	if ch is int and ch >= 1 and ch <= Chapters.LIST.size():
+		cfg = Chapters.LIST[ch - 1]
+	elif ch is String and Chapters.by_id(ch) != {}:
+		cfg = Chapters.by_id(ch)
+	else:
+		cfg = SANDBOX
 	econ = Economy.create(cfg.init)
 	policy.r = econ.r
 
 	city = City.new()
 	city.position = Vector2(0, 56)
 	add_child(city)
-
-	ui_layer = CanvasLayer.new()
-	add_child(ui_layer)
+	var ui := CanvasLayer.new()
+	add_child(ui)
 	hud = Hud.new()
-	ui_layer.add_child(hud)
-	hud.title_label.text = cfg.title
+	ui.add_child(hud)
+	var top := CanvasLayer.new()
+	top.layer = 10
+	add_child(top)
+	dialogue = Dialogue.new()
+	top.add_child(dialogue)
+	modal = Modal.new()
+	top.add_child(modal)
+
+	hud.title_label.text = (("فصل %s: " % Fa.num(cfg.num)) if cfg.num > 0 else "") + cfg.title
 	hud.end_year.connect(next_year)
 	hud.policy_changed.connect(func(g, r): policy.money_change = g; policy.r = r)
+	hud.open_menu.connect(pause_menu)
+	hud.open_cards.connect(show_cards)
 	hud.set_controls(0, econ.r * 100.0, cfg.get("reserve", false))
+	hud.add_meter("people", "citizen", "رضایت مردم")
+	if cfg.get("minister", false):
+		hud.add_meter("gov", "minister", "رضایت دولت")
+	hud.set_meter("people", people)
+	hud.set_meter("gov", gov)
+	hud.set_goal("[b]هدف:[/b] " + cfg.get("goal_text", ""))
 	GameState.card_unlocked.connect(_on_card)
 
 	city.update_state(econ, true)
 	hud.show_state(econ)
-	hud.add_news({"title": "سال اول ریاست تو بر بانک مرکزی", "body": "اقتصاد در اشتغال کامل است: کارخانه‌ها با تمام ظرفیت کار می‌کنند. قیمت هر نان %s تومان است." % Fa.big(Fa.bread_price(econ.P)), "lesson": ""})
+	_update_year_label()
+	hud.add_news({"title": "%s، %s" % [cfg.place, Fa.digits(str(cfg.start_year))], "body": "قیمت هر نان %s تومان است. %s" % [Fa.big(Fa.bread_price(econ.P)), "بیکاری: " + Fa.pct(econ.unemployment, 0, false)], "lesson": cfg.get("lesson", "")})
+	hud.set_busy(true)
+	_start.call_deferred()
+
+
+func _start() -> void:
+	await get_tree().create_timer(0.5).timeout
+	if cfg.num > 0:
+		await _title_card()
 	GameState.unlock_card("say")
-	_roll_event()
-
-	# دیباگ: چند سال خودکار با درصد چاپ مشخص
+	await _run_script(0)
 	if GameState.debug.has("auto"):
-		var n := int(GameState.debug.auto)
-		var g := float(GameState.debug.get("money", "0")) / 100.0
-		for i in n:
-			policy.money_change = g
-			next_year()
-			busy = false
+		await _debug_auto()
+		return
+	await _year_start()
 
 
+func _title_card() -> void:
+	var l := Label.new()
+	l.theme = GameState.theme
+	l.text = "فصل %s\n%s" % [Fa.num(cfg.num), cfg.title]
+	l.theme_type_variation = "Title"
+	l.add_theme_font_size_override("font_size", 72)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
+	l.add_theme_constant_override("outline_size", 14)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sub := "%s، %s میلادی" % [cfg.place, Fa.digits(str(cfg.start_year))]
+	l.text += "\n" + sub
+	dialogue.get_parent().add_child(l)
+	l.size = Vector2(1600, 330)
+	l.position = Vector2(0, 160)
+	l.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(l, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(1.6)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5)
+	await tw.finished
+	l.queue_free()
+
+
+func _update_year_label() -> void:
+	hud.year_label.text = "سال %s · %s" % [Fa.num(econ.year), Fa.digits(str(cfg.start_year + econ.year))]
+
+
+# ---------- شروع هر سال: گفت‌وگوها، انتخاب‌ها، رویدادها ----------
+func _year_start() -> void:
+	if over:
+		return
+	forced = -100.0
+	pending = {}
+	var had_choice := false
+	if econ.year > 0:
+		had_choice = await _run_script(econ.year)
+	if not had_choice and pending.is_empty():
+		var rc: Array = cfg.get("random_choices", [])
+		if not rc.is_empty() and econ.year > 0 and randf() < cfg.get("choice_chance", 0.0):
+			await _do_choice(rc.pick_random())
+	if pending.is_empty():
+		var evs: Array = cfg.get("events", [])
+		if not evs.is_empty() and econ.year > 0 and randf() < cfg.get("event_chance", 0.0):
+			pending = Events.ALL[evs.pick_random()]
+	hud.show_event(pending)
+	if forced > -100.0:
+		hud.set_forced(forced * 100.0, "تعهد امسال: دست‌کم %s٪ پول چاپ کنی." % Fa.num(forced * 100.0))
+	else:
+		hud.set_forced(-20.0, "")
+	busy = false
+	hud.set_busy(false)
+	if GameState.debug.has("autoplay"):
+		hud.money_slider.value = maxf(float(GameState.debug.get("money", "0")), forced * 100.0)
+		next_year.call_deferred()
+
+
+## اجرای اقدام‌های اسکریپت یک سال؛ برمی‌گرداند آیا انتخاب یا رویدادی رخ داد
+func _run_script(y: int) -> bool:
+	var acts: Array = cfg.get("script", {}).get(y, [])
+	var any := false
+	for a in acts:
+		if a.has("unless") and flags.get(a.unless, false):
+			continue
+		if a.has("say"):
+			await dialogue.say(a.say[0], a.say[1], a.say[2])
+		elif a.has("choice"):
+			await _do_choice(a.choice)
+			any = true
+		elif a.has("event"):
+			pending = Events.ALL[a.event]
+			any = true
+	return any
+
+
+func _do_choice(id: String) -> void:
+	var c: Dictionary = Choices.ALL[id]
+	var texts := []
+	for o in c.options:
+		texts.append(o.text)
+	var i: int = await dialogue.ask(c.who, c.expr, c.text, texts)
+	var o: Dictionary = c.options[i]
+	if o.has("gov"):
+		gov = clampf(gov + o.gov, 0, 100)
+		hud.set_meter("gov", gov)
+	if o.has("people"):
+		people = clampf(people + o.people, 0, 100)
+		hud.set_meter("people", people)
+	if o.has("force"):
+		forced = maxf(forced, o.force)
+		hud.money_slider.value = maxf(hud.money_slider.value, o.force * 100.0)
+	if o.has("shock"):
+		pending = o.shock
+	if o.get("reform", false):
+		flags.reformed = true
+		stats.reform_year = econ.year + 1
+	for u in o.get("unlock", []):
+		GameState.unlock_card(u)
+	if o.has("reply"):
+		await dialogue.say(o.reply[0], o.reply[1], o.reply[2])
+
+
+# ---------- پایان سال ----------
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_accept"):
+	if e.is_action_pressed("ui_cancel"):
+		pause_menu()
+	elif e.is_action_pressed("ui_accept") and not dialogue.visible and not modal.visible:
 		next_year()
 
 
 func next_year() -> void:
-	if busy:
+	if busy or over:
 		return
 	busy = true
+	hud.set_busy(true)
 	var prev := econ
-	var shock: Dictionary = Events.ALL[pending] if pending != "" else {}
-	econ = Economy.step(prev, policy, shock)
-	for id in Narrator.unlocks(prev, econ, prev.r, policy.money_change, shock):
+	var g: float = policy.money_change
+	econ = Economy.step(prev, policy, pending)
+	for id in Narrator.unlocks(prev, econ, prev.r, g, pending):
 		GameState.unlock_card(id)
-	hud.add_news(Narrator.make_news(prev, econ, policy.money_change, shock))
+	hud.add_news(Narrator.make_news(prev, econ, g, pending))
 	city.update_state(econ)
-	city.year_end(prev, econ, policy.money_change)
+	city.year_end(prev, econ, g)
 	hud.show_state(econ, prev)
-	_roll_event()
-	await get_tree().create_timer(0.6).timeout
-	busy = false
+	hud.show_event({})
+	_update_year_label()
+	_update_meters()
+	_update_stats()
+	await get_tree().create_timer(1.6).timeout
+	city.say_mood()
+	await _tips(prev)
+	if await _check_end():
+		return
+	await _year_start()
 
 
-func _roll_event() -> void:
-	pending = ""
-	var evs: Array = cfg.get("events", [])
-	if not evs.is_empty() and econ.year > 0 and randf() < cfg.get("event_chance", 0.0):
-		pending = evs.pick_random()
-	hud.show_event(Events.ALL[pending] if pending != "" else {})
+func _update_meters() -> void:
+	var s := econ
+	var d := 0.0
+	if s.inflation >= -0.01 and s.inflation <= 0.04 and s.unemployment < 0.04:
+		d += 4.0
+	d -= maxf(0.0, s.inflation - 0.04) * 110.0
+	d -= maxf(0.0, s.unemployment - 0.04) * 150.0
+	people = clampf(people + maxf(d, -35.0), 0, 100)
+	hud.set_meter("people", people)
+	if cfg.get("minister", false):
+		var dg := 0.0
+		if s.unemployment > 0.06:
+			dg -= 4.0
+		if s.inflation > 0.25:
+			dg -= 3.0
+		gov = clampf(gov + dg, 0, 100)
+		hud.set_meter("gov", gov)
+
+
+func _update_stats() -> void:
+	var s := econ
+	stats.max_infl = maxf(stats.max_infl, s.inflation)
+	stats.max_unemp = maxf(stats.max_unemp, s.unemployment)
+	var goal: Dictionary = cfg.get("goal", {})
+	if goal.get("type", "") == "stable_years":
+		if s.inflation >= goal.lo and s.inflation <= goal.hi and s.unemployment < goal.umax:
+			stats.good_years += 1
+	if goal.get("type", "") == "unemp_then_stable":
+		if stats.phase == 0 and s.unemployment < goal.value:
+			stats.phase = 1
+		elif stats.phase == 1:
+			stats.streak = stats.streak + 1 if s.inflation <= 0.05 else 0
+
+
+func _tips(prev: Dictionary) -> void:
+	var s := econ
+	if s.inflation > 0.4 and not tips_done.has("hyper"):
+		tips_done.hyper = true
+		await dialogue.say("advisor", "shocked", "این [b]ابرتورم[/b] است! وقتی مردم انتظار گرانی دارند، پول را سریع خرج می‌کنند؛ V بالا می‌رود و قیمت‌ها حتی سریع‌تر از پول بالا می‌روند.")
+	elif s.inflation > 0.05 and prev.unemployment < 0.02 and not tips_done.has("infl"):
+		tips_done.infl = true
+		await dialogue.say("advisor", "worried", "تورم آمد! کارخانه‌ها با تمام ظرفیت کار می‌کنند، پس پول اضافه نمی‌تواند تولید را بالا ببرد و فقط [b]قیمت (P)[/b] را بالا می‌برد.")
+	elif s.unemployment > 0.06 and prev.unemployment <= 0.06 and econ.year > 1 and not tips_done.has("rec"):
+		tips_done.rec = true
+		await dialogue.say("advisor", "worried", "بیکاری زیاد شد. مخارج پولی جامعه کمتر از ارزش تولید است و قیمت‌ها کند پایین می‌آیند. وقتی ظرفیت خالی هست، کمی پول بیشتر می‌تواند کمک کند.")
+	if people < 35 and not tips_done.has("people"):
+		tips_done.people = true
+		await dialogue.say("citizen", "angry", "مردم دیگر تحمل ندارند! اگر اوضاع بهتر نشود، استعفای رئیس بانک مرکزی را می‌خواهیم!")
+	if cfg.get("minister", false) and gov < 35 and not tips_done.has("gov"):
+		tips_done.gov = true
+		await dialogue.say("minister", "angry", "صبر دولت دارد تمام می‌شود. اگر همین‌طور ادامه بدهی، جای دیگری دنبال کار بگرد!")
+
+
+# ---------- پایان مرحله ----------
+func _check_end() -> bool:
+	if people <= 0.0 or (cfg.get("minister", false) and gov <= 0.0):
+		await _fired()
+		return true
+	var goal: Dictionary = cfg.get("goal", {})
+	if goal.is_empty():
+		return false
+	var s := econ
+	var last: bool = s.year >= int(cfg.years)
+	var win := false
+	match goal.type:
+		"unemp_below":
+			win = s.unemployment < goal.value
+		"unemp_then_stable":
+			win = stats.phase == 1 and stats.streak >= goal.n
+		"stable_years":
+			win = last and stats.good_years >= goal.need
+		"final_ok":
+			win = last and s.unemployment < goal.umax and s.inflation < goal.imax
+		"reform_stable":
+			win = last and flags.get("reformed", false) and s.inflation < goal.imax
+	if win:
+		stats.win_year = s.year
+		await _finish(true)
+		return true
+	if last:
+		await _finish(false)
+		return true
+	return false
+
+
+func _stars() -> int:
+	var n := 1
+	if people >= 60:
+		n += 1
+	var s3: Dictionary = cfg.get("star3", {})
+	var ok := false
+	match s3.get("type", ""):
+		"years_le": ok = stats.win_year <= s3.value
+		"max_infl": ok = stats.max_infl <= s3.value
+		"max_unemp": ok = stats.max_unemp <= s3.value
+		"all_good": ok = stats.good_years >= int(cfg.years)
+		"reform_by": ok = stats.reform_year > 0 and stats.reform_year <= s3.value
+	if ok:
+		n += 1
+	return n
+
+
+func _finish(win: bool) -> void:
+	over = true
+	await get_tree().create_timer(0.8).timeout
+	var stars := _stars() if win else 0
+	if win:
+		Sfx.play("win")
+		GameState.set_stars(cfg.id, stars)
+	else:
+		Sfx.play("lose")
+	var body := ""
+	if win:
+		body = cfg.get("win_text", "")
+		body += "\n\n[color=#7a7466]★ هدف اصلی  ·  ★ رضایت مردم ۶۰ یا بیشتر (%s)  ·  ★ %s[/color]" % [Fa.num(people), cfg.get("star3_text", "")]
+	else:
+		body = "هدف فصل به دست نیامد: " + cfg.get("goal_text", "") + "\n\nدوباره امتحان کن! روزنامه و نمودار را ببین تا بفهمی کجا اقتصاد از دست رفت."
+	var has_next := Chapters.index_of(cfg.id) >= 0 and Chapters.index_of(cfg.id) < Chapters.LIST.size() - 1
+	var buttons := []
+	if win and has_next:
+		buttons.append(["فصل بعد", "PrimaryButton"])
+	buttons.append(["دوباره", "SecondaryButton"])
+	buttons.append(["نقشه‌ی کمپین", "SecondaryButton"])
+	var i: int = await modal.open("آفرین! فصل تمام شد" if win else "این بار نشد", body, buttons, null, stars if win else -1)
+	var label: String = buttons[i][0]
+	match label:
+		"فصل بعد": Transition.go("res://scenes/level/level.tscn", {"chapter": cfg.num + 1})
+		"دوباره": Transition.go("res://scenes/level/level.tscn", {"chapter": cfg.num if cfg.num > 0 else null})
+		_: Transition.go("res://scenes/map/map.tscn")
+
+
+func _fired() -> void:
+	over = true
+	var by_gov: bool = cfg.get("minister", false) and gov <= 0.0
+	if by_gov:
+		await dialogue.say("minister", "angry", "کافی است! دولت دیگر به تو اعتماد ندارد. از امروز رئیس بانک مرکزی نیستی.")
+	else:
+		await dialogue.say("citizen", "angry", "مردم به خیابان‌ها آمده‌اند! گرانی و بیکاری دیگر قابل تحمل نیست. دولت مجبور شد تو را برکنار کند.")
+	Sfx.play("lose")
+	var body := "رضایت دولت به صفر رسید. باید بین خواسته‌ی دولت و ثبات قیمت تعادل برقرار کنی." if by_gov else "رضایت مردم به صفر رسید. تورم و بیکاری بالا مردم را خشمگین می‌کند."
+	var i: int = await modal.open("اخراج شدی!", body, [["دوباره", "PrimaryButton"], ["نقشه‌ی کمپین", "SecondaryButton"]])
+	if i == 0:
+		Transition.go("res://scenes/level/level.tscn", {"chapter": cfg.num if cfg.num > 0 else null})
+	else:
+		Transition.go("res://scenes/map/map.tscn")
+
+
+# ---------- منو و دانشنامه ----------
+func pause_menu() -> void:
+	if modal.visible:
+		return
+	get_tree().paused = true
+	var i: int = await modal.open("توقف", "", [["ادامه", "PrimaryButton"], ["شروع دوباره", "SecondaryButton"], ["نقشه‌ی کمپین", "SecondaryButton"], ["صفحه‌ی اصلی", "SecondaryButton"]])
+	get_tree().paused = false
+	match i:
+		1: Transition.go("res://scenes/level/level.tscn", {"chapter": cfg.num if cfg.num > 0 else null})
+		2: Transition.go("res://scenes/map/map.tscn")
+		3: Transition.go("res://scenes/title/title.tscn")
+
+
+func show_cards() -> void:
+	if modal.visible:
+		return
+	var CardsView := load("res://scenes/encyclopedia/cards_view.gd")
+	var view: Control = CardsView.new()
+	view.compact = true
+	get_tree().paused = true
+	await modal.open("دانشنامه", "", [["بستن", "PrimaryButton"]], view)
+	get_tree().paused = false
 
 
 func _on_card(id: String) -> void:
 	Sfx.play("unlock")
 	hud.toast("[b]کارت تازه در دانشنامه:[/b] " + Cards.ALL[id].title)
+
+
+# ---------- دیباگ ----------
+func _debug_auto() -> void:
+	busy = false
+	var n := int(GameState.debug.auto)
+	var g := float(GameState.debug.get("money", "0")) / 100.0
+	for i in n:
+		policy.money_change = g
+		var prev := econ
+		econ = Economy.step(prev, policy, pending)
+		city.update_state(econ)
+		city.year_end(prev, econ, g)
+		hud.show_state(econ, prev)
+		hud.add_news(Narrator.make_news(prev, econ, g, pending))
+		_update_meters()
+	_update_year_label()

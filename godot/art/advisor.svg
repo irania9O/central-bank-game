@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" width="220" height="240">
+  <path d="M40,240 C40,180 70,165 110,165 C150,165 180,180 180,240 Z" fill="#1f6f5c"/>
+  <path d="M92,166 L110,200 L128,166 Z" fill="#fffaf0"/>
+  <path d="M70,240 L88,170 L110,200 L104,240 Z" fill="#185a4a"/>
+  <path d="M150,240 L132,170 L110,200 L116,240 Z" fill="#185a4a"/>
+  <circle cx="110" cy="214" r="4" fill="#e0b84a"/>
+  <rect x="98" y="140" width="24" height="30" rx="8" fill="#e9b892"/>
+  <path d="M58,100 C52,40 168,40 162,100 C166,130 160,150 150,160 L70,160 C60,150 54,130 58,100 Z" fill="#3b2a24"/>
+  <ellipse cx="110" cy="100" rx="45" ry="52" fill="#f3c9a4"/>
+  <ellipse cx="66" cy="104" rx="7" ry="11" fill="#e9b892"/>
+  <ellipse cx="154" cy="104" rx="7" ry="11" fill="#e9b892"/>
+  <path d="M64,92 C62,50 100,42 120,48 C145,54 158,70 157,92 C140,78 115,62 100,60 C88,70 76,80 64,92 Z" fill="#3b2a24"/>
+  <g fill="none" stroke="#2b2a33" stroke-width="3">
+    <circle cx="92" cy="100" r="13"/><circle cx="128" cy="100" r="13"/><path d="M105,100 L115,100"/>
+  </g>
+  EYES
+  BROWS
+  <path d="M108,104 Q104,116 110,118" fill="none" stroke="#d39a74" stroke-width="2.5" stroke-linecap="round"/>
+  MOUTH
+  <ellipse cx="84" cy="120" rx="8" ry="4" fill="#f09a8a" opacity="0.45"/>
+  <ellipse cx="136" cy="120" rx="8" ry="4" fill="#f09a8a" opacity="0.45"/>
+</svg>

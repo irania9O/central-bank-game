@@ -32,6 +32,8 @@ var toast_panel: PanelContainer
 var toast_label: RichTextLabel
 var _values := {}
 var _forced_min := -20.0
+var meters := {}
+var goal_text: RichTextLabel
 
 
 func _ready() -> void:
@@ -107,6 +109,14 @@ func _build_bottom() -> void:
 	forced_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	forced_note.visible = false
 	v.add_child(forced_note)
+	goal_text = RichTextLabel.new()
+	goal_text.bbcode_enabled = true
+	goal_text.fit_content = true
+	goal_text.scroll_active = false
+	goal_text.add_theme_font_size_override("normal_font_size", 14)
+	goal_text.add_theme_font_size_override("bold_font_size", 14)
+	goal_text.add_theme_color_override("default_color", ThemeBuilder.MUTED)
+	v.add_child(goal_text)
 	var sp := Control.new()
 	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sp)
@@ -283,7 +293,7 @@ func show_event(ev: Dictionary) -> void:
 	if ev.is_empty():
 		event_banner.visible = false
 		return
-	event_label.text = "[b][color=#ffd38a]خبر فوری:[/color] %s[/b] — %s" % [ev.title, ev.text]
+	event_label.text = "[b][color=#ffd38a]خبر فوری:[/color] %s[/b]%s" % [ev.get("title", ""), (" — " + ev.text) if ev.has("text") else ""]
 	event_banner.visible = true
 	event_banner.reset_size()
 	event_banner.position.x = (get_viewport_rect().size.x - event_banner.size.x) / 2.0
@@ -419,3 +429,69 @@ func _set_term(key: String, value: float, fmt: Callable, prev: Dictionary) -> vo
 		tw.tween_interval(1.0)
 		tw.tween_property(p, "self_modulate", Color.WHITE, 0.6)
 		p.pivot_offset = p.size / 2.0
+
+
+# ---------- نوارهای رضایت ----------
+func add_meter(key: String, who: String, title: String) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	meters_box.add_child(h)
+	var icon := TextureRect.new()
+	icon.texture = Portraits.tex(who, "neutral")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(40, 44)
+	h.add_child(icon)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	h.add_child(v)
+	var top := HBoxContainer.new()
+	v.add_child(top)
+	var l := ThemeBuilder.label(title, "", 14, Color(1, 1, 1, 0.85))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(l)
+	var val := ThemeBuilder.label("", "", 14, Color.WHITE)
+	val.add_theme_font_override("font", ThemeBuilder.font_bold)
+	top.add_child(val)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(150, 12)
+	bar.max_value = 100
+	bar.show_percentage = false
+	bar.layout_direction = Control.LAYOUT_DIRECTION_RTL
+	v.add_child(bar)
+	meters[key] = {"bar": bar, "val": val, "icon": icon, "who": who, "value": -1.0}
+
+
+func set_meter(key: String, value: float) -> void:
+	if not meters.has(key):
+		return
+	var m: Dictionary = meters[key]
+	var from: float = m.value if m.value >= 0 else value
+	m.value = value
+	var bar: ProgressBar = m.bar
+	var fill := ThemeBuilder.box(ThemeBuilder.GOOD if value >= 60 else (Color("e0a526") if value >= 30 else ThemeBuilder.BAD), 8, Color.TRANSPARENT, 0, 0, 0)
+	bar.add_theme_stylebox_override("fill", fill)
+	var lbl: Label = m.val
+	var tw := create_tween()
+	tw.tween_method(func(x): bar.value = x; lbl.text = Fa.num(x), from, value, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var icon: TextureRect = m.icon
+	icon.texture = Portraits.tex(m.who, "happy" if value >= 70 else ("neutral" if value >= 45 else ("worried" if value >= 25 else "angry")))
+	var d := value - from
+	if absf(d) >= 1.0:
+		var pop := ThemeBuilder.label(("+" if d > 0 else "−") + Fa.num(absf(d)), "", 18, Color("b7f5c4") if d > 0 else Color("ffb3a8"))
+		pop.add_theme_font_override("font", ThemeBuilder.font_black)
+		add_child(pop)
+		pop.global_position = bar.global_position + Vector2(bar.size.x / 2.0 - 10, 14)
+		var pt := create_tween()
+		pt.tween_property(pop, "position:y", pop.position.y + 26, 1.2).set_ease(Tween.EASE_OUT)
+		pt.parallel().tween_property(pop, "modulate:a", 0.0, 1.2).set_delay(0.5)
+		pt.tween_callback(pop.queue_free)
+
+
+func set_goal(bbcode: String) -> void:
+	goal_text.text = bbcode
+	goal_text.visible = bbcode != ""
+
+
+func set_busy(b: bool) -> void:
+	end_btn.disabled = b

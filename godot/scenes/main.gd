@@ -5,7 +5,7 @@ const SCREENS := {
 	"title": "res://scenes/title/title.tscn",
 	"map": "res://scenes/map/map.tscn",
 	"level": "res://scenes/level/level.tscn",
-	"cards": "res://scenes/encyclopedia/encyclopedia.tscn",
+	
 }
 
 

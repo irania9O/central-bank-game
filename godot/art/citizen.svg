@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" width="220" height="240">
+  <path d="M38,240 C38,182 70,166 110,166 C150,166 182,182 182,240 Z" fill="#c9842b"/>
+  <path d="M80,240 L96,180 L124,180 L140,240 Z" fill="#b5762a"/>
+  <rect x="98" y="140" width="24" height="30" rx="8" fill="#d9a07a"/>
+  <path d="M52,110 C48,46 172,46 168,110 C170,140 160,168 150,176 L70,176 C60,168 50,140 52,110 Z" fill="#7d4e8c"/>
+  <ellipse cx="110" cy="104" rx="42" ry="50" fill="#e8b48e"/>
+  <path d="M68,90 C70,58 96,50 110,50 C128,50 150,58 152,90 C140,74 124,66 110,66 C96,66 80,74 68,90 Z" fill="#5a3266"/>
+  EYES
+  BROWS
+  <path d="M108,106 Q103,118 110,120" fill="none" stroke="#c98d6a" stroke-width="2.5" stroke-linecap="round"/>
+  MOUTH
+  <ellipse cx="84" cy="124" rx="8" ry="4" fill="#f09a8a" opacity="0.45"/>
+  <ellipse cx="136" cy="124" rx="8" ry="4" fill="#f09a8a" opacity="0.45"/>
+</svg>

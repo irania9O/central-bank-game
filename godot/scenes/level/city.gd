@@ -642,3 +642,42 @@ func _face(c: Node2D, p: Vector2, r: float, m: String) -> void:
 			c.draw_arc(p + Vector2(0, 14), 8, PI + 0.5, TAU - 0.5, 16, ink, 2.5, true)
 			c.draw_line(ey + Vector2(-11, -8), ey + Vector2(-3, -4), ink, 2.5, true)
 			c.draw_line(ey + Vector2(11, -8), ey + Vector2(3, -4), ink, 2.5, true)
+
+
+# ---------- حباب حرف مردم ----------
+const LINES := {
+	"good": ["اوضاع خوب است!", "امسال کار و نان هست.", "قیمت نان ثابت مانده؛ عالی!"],
+	"meh": ["کمی نگرانم...", "اوضاع بد نیست، ولی..."],
+	"recession": ["کارخانه کارگر نمی‌خواهد...", "یک سال است بیکارم.", "پول نداریم خرید کنیم."],
+	"inflation": ["باز نان گران شد!", "حقوقم به آخر ماه نمی‌رسد!", "پارسال نان ارزان‌تر بود!"],
+	"hyper": ["پول را با گاری به نانوایی می‌برم!", "تا عصر قیمت‌ها دو برابر می‌شود!", "این پول دیگر ارزشی ندارد!"],
+}
+
+
+func say_mood() -> void:
+	var arr: Array = LINES[mood]
+	say(arr.pick_random(), Vector2(randf_range(250, 700), BY - 90))
+
+
+func say(text: String, pos: Vector2) -> void:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", ThemeBuilder.box(Color.WHITE, 14, Color("cfc6b3"), 2, 4, 12))
+	var l := Label.new()
+	var ls := LabelSettings.new()
+	ls.font = ThemeBuilder.font_bold
+	ls.font_size = 17
+	ls.font_color = ThemeBuilder.INK
+	l.label_settings = ls
+	l.text = text
+	p.add_child(l)
+	add_child(p)
+	p.reset_size()
+	p.position = pos - Vector2(p.size.x / 2.0, p.size.y)
+	p.pivot_offset = Vector2(p.size.x / 2.0, p.size.y)
+	p.scale = Vector2(0.3, 0.3)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tw := create_tween()
+	tw.tween_property(p, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(3.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
