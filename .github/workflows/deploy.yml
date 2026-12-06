@@ -52,6 +52,9 @@ jobs:
         working-directory: godot
         run: |
           mkdir -p build/web
+          # نسخه = نسخه‌ی پروژه + شماره‌ی build و commit
+          sed -i -E "s/^config\/version=\"([^\"+]*)[^\"]*\"/config\/version=\"\1+${GITHUB_RUN_NUMBER}.${GITHUB_SHA::7}\"/" project.godot
+          grep '^config/version' project.godot
           ~/godot-bin/godot --headless --import || true
           ~/godot-bin/godot --headless --export-release "Web" build/web/index.html
           test -f build/web/index.wasm

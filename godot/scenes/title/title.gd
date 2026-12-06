@@ -71,6 +71,10 @@ func _ready() -> void:
 	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	credit.custom_minimum_size.x = 300
 	col.add_child(credit)
+	var ver := ThemeBuilder.label("نسخه‌ی " + Fa.digits(str(ProjectSettings.get_setting("application/config/version", ""))), "Muted", 12)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver.text_direction = Control.TEXT_DIRECTION_RTL
+	col.add_child(ver)
 
 	var top := CanvasLayer.new()
 	top.layer = 10

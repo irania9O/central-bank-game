@@ -23,6 +23,7 @@ const X_CB := 14.0
 const SHIRTS := ["2471a3", "c0392b", "27ae60", "8e44ad", "d35400", "16a085", "2c3e50", "e67e22", "7f8c8d", "c2185b"]
 
 var col := {}
+var chips := {}
 var mood := ""
 var face_mood := "good"
 var _from := {}
@@ -121,20 +122,32 @@ func _ready() -> void:
 	overlay = Overlay.new()
 	overlay.city = self
 	add_child(overlay)
-	# برچسب‌های پایین
-	var band := ColorRect.new()
-	band.name = "band"
-	band.color = Color(0.1, 0.09, 0.12, 0.45)
-	band.position = Vector2(0, H - 46)
-	band.size = Vector2(W, 46)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(band)
+	# برچسب هر بخش: کارت کوچک کرم روی پیاده‌رو، زیر همان ساختمان
 	var names := {"shop": ["بازار", X_BAKERY], "homes": ["خانوارها", X_HOMES[1]], "factory": ["کارخانه", X_FACTORY], "bank": ["بانک تجاری", X_BANK], "cb": ["بانک مرکزی", (X_CB + X_PRESS) / 2.0]}
 	for k in names:
-		var sx: float = _screen(Vector3(names[k][1], 0, 4.0)).x
-		_label(names[k][0], Vector2(sx, H - 34), 15, Color.WHITE, true)
-		info[k] = _label("", Vector2(sx, H - 13), 13, Color(1, 1, 1, 0.85))
-		info[k + "_name"] = get_child(get_child_count() - 2)
+		var chip := PanelContainer.new()
+		var sb := ThemeBuilder.box(Color(ThemeBuilder.PANEL, 0.93), 10, ThemeBuilder.LINE, 1, 3, 10)
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
+		chip.add_theme_stylebox_override("panel", sb)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.layout_direction = Control.LAYOUT_DIRECTION_RTL
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", -2)
+		chip.add_child(v)
+		var nl := ThemeBuilder.label(names[k][0], "", 14, ThemeBuilder.ACCENT)
+		nl.add_theme_font_override("font", ThemeBuilder.font_bold)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(nl)
+		var vl := ThemeBuilder.label("", "", 12, ThemeBuilder.INK)
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vl.text_direction = Control.TEXT_DIRECTION_RTL
+		v.add_child(vl)
+		add_child(chip)
+		info[k] = vl
+		info[k + "_name"] = nl
+		chips[k] = [chip, _screen(Vector3(names[k][1], 0, 0.9))]
+	_place_chips.call_deferred()
 	_apply_colors()
 
 
@@ -707,6 +720,7 @@ func update_state(s: Dictionary, instant: bool = false) -> void:
 	info.factory.text = "تولید T: " + Fa.num(s.T, 1) + " از ظرفیت " + Fa.num(s.Tcap, 1)
 	info.homes.text = MOODS[mood].label + " · V = " + Fa.num(s.V, 1)
 	info.shop.text = "شاخص قیمت P: " + Fa.num(s.P, 1 if s.P < 1000 else 0)
+	_place_chips.call_deferred()
 
 
 # ---------- پایان سال ----------
@@ -1025,6 +1039,14 @@ func _face(c: Node2D, p: Vector2, r: float, m: String) -> void:
 
 
 func show_info(on: bool) -> void:
-	get_node("band").visible = on
-	for k in info:
-		info[k].visible = on
+	for k in chips:
+		chips[k][0].visible = on
+
+
+## کارت‌ها وسط ساختمان قرار می‌گیرند و از لبه‌ی صفحه بیرون نمی‌زنند
+func _place_chips() -> void:
+	for k in chips:
+		var chip: PanelContainer = chips[k][0]
+		chip.reset_size()
+		var c: Vector2 = chips[k][1]
+		chip.position = Vector2(clampf(c.x - chip.size.x / 2.0, 8.0, W - chip.size.x - 8.0), c.y - chip.size.y / 2.0)
