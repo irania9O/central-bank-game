@@ -343,28 +343,42 @@ func _window(pos: Vector3, size: Vector2, list: Array[MeshInstance3D], parent: N
 
 func _build_bakery() -> void:
 	var x := X_BAKERY
-	_box(Vector3(4.0, 2.6, 3.0), Vector3(x, 1.3, -3.0), Color("f6ead2"))
-	_box(Vector3(4.2, 0.25, 3.2), Vector3(x, 2.72, -3.0), Color("8a5a36"))
-	_box(Vector3(4.3, 0.75, 0.2), Vector3(x, 3.25, -1.45), Color("7a4b2a"))
-	_text3d("نانوایی", Vector3(x, 3.25, -1.33), 64, Color("ffe9c4"))
+	# پی، دیوار آجری کرم، قرنیز چوبی
+	_box(Vector3(4.2, 0.22, 3.2), Vector3(x, 0.11, -3.0), Color("bdb3a1"))
+	_box(Vector3(4.0, 2.5, 3.0), Vector3(x, 1.47, -3.0), Color("f1e2c6"))
+	_box(Vector3(4.2, 0.14, 3.2), Vector3(x, 2.76, -3.0), Color("fffaf0"))
+	_box(Vector3(4.0, 0.6, 2.8), Vector3(x, 3.1, -3.1), Color("e6d3b0"))
+	_box(Vector3(4.2, 0.12, 3.0), Vector3(x, 3.46, -3.1), Color("8f4a38"))
+	# تابلو با قاب
+	_box(Vector3(3.1, 0.66, 0.1), Vector3(x, 3.1, -1.68), Color("fffaf0"))
+	_box(Vector3(2.95, 0.54, 0.12), Vector3(x, 3.1, -1.66), Color("8f4a38"))
+	_text3d("نانوایی", Vector3(x, 3.1, -1.58), 56, Color("fff1d6"))
 	# سایبان راه‌راه
 	for i in 8:
-		var c := Color("d8473a") if i % 2 == 0 else Color("ffffff")
-		_box(Vector3(0.5, 0.06, 1.0), Vector3(x - 1.75 + i * 0.5, 2.25, -1.1), c, null, Vector3(-22, 0, 0))
-	# ویترین و نان
-	_box(Vector3(2.0, 1.1, 0.08), Vector3(x - 0.7, 1.2, -1.48), Color("bfe3ee"))
+		var c := Color("b8433a") if i % 2 == 0 else Color("fffaf0")
+		_box(Vector3(0.5, 0.06, 1.0), Vector3(x - 1.75 + i * 0.5, 2.35, -1.1), c, null, Vector3(-22, 0, 0))
+	_box(Vector3(4.0, 0.1, 0.06), Vector3(x, 2.17, -0.62), Color("b8433a"))
+	# ویترین با قاب و نان‌ها
+	_box(Vector3(2.2, 1.3, 0.06), Vector3(x - 0.7, 1.25, -1.49), Color("fffaf0"))
+	_box(Vector3(2.0, 1.1, 0.08), Vector3(x - 0.7, 1.25, -1.47), Color("bfdbe0"))
+	_box(Vector3(0.04, 1.1, 0.1), Vector3(x - 0.7, 1.25, -1.45), Color("fffaf0"))
+	_box(Vector3(2.3, 0.1, 0.4), Vector3(x - 0.7, 0.62, -1.35), Color("8f4a38"))
 	for i in 3:
 		var b := _sphere(0.22, Vector3(x - 1.3 + i * 0.6, 0.85, -1.3), Color("d99a4e"), null, 8)
 		b.scale = Vector3(1.4, 0.7, 0.8)
-	_box(Vector3(0.8, 1.6, 0.1), Vector3(x + 1.25, 0.8, -1.47), Color("8d5a36"))
+	# در چوبی با قاب و پله
+	_box(Vector3(0.95, 1.75, 0.06), Vector3(x + 1.3, 1.05, -1.49), Color("fffaf0"))
+	_box(Vector3(0.8, 1.6, 0.1), Vector3(x + 1.3, 1.0, -1.47), Color("7a4b2a"))
+	_box(Vector3(0.5, 0.5, 0.12), Vector3(x + 1.3, 1.35, -1.44), Color("bfdbe0"))
+	_box(Vector3(1.1, 0.12, 0.4), Vector3(x + 1.3, 0.06, -1.3), Color("cfc6b4"))
 	# تخته‌سیاه قیمت
 	_box(Vector3(1.6, 0.9, 0.08), Vector3(x + 2.6, 0.75, -0.6), Color("2f4b3c"), null, Vector3(-12, 0, 0))
+	_box(Vector3(1.7, 1.0, 0.06), Vector3(x + 2.6, 0.75, -0.64), Color("8f6a48"), null, Vector3(-12, 0, 0))
 	_box(Vector3(0.06, 1.0, 0.06), Vector3(x + 1.9, 0.5, -0.45), Color("7a4b2a"))
 	_box(Vector3(0.06, 1.0, 0.06), Vector3(x + 3.3, 0.5, -0.45), Color("7a4b2a"))
 	_text3d("قیمت نان", Vector3(x + 2.6, 1.02, -0.53), 28, Color("cfe3d4"), null).rotation_degrees.x = -12
 	price_label = _text3d("", Vector3(x + 2.6, 0.7, -0.5), 48, Color.WHITE, null)
 	price_label.rotation_degrees.x = -12
-
 
 func _build_homes() -> void:
 	var walls := [Color("e6b694"), Color("b8ccae"), Color("e9d39a")]
@@ -409,9 +423,16 @@ func _build_homes() -> void:
 
 func _build_factory() -> void:
 	var x := X_FACTORY
-	_box(Vector3(6.6, 2.5, 3.4), Vector3(x, 1.25, -3.2), Color("c4beb2"))
+	# پی، بدنه‌ی آجری و نوار بالا
+	_box(Vector3(6.8, 0.22, 3.6), Vector3(x, 0.11, -3.2), Color("bdb3a1"))
+	_box(Vector3(6.6, 2.4, 3.4), Vector3(x, 1.42, -3.2), Color("d9c9ad"))
+	_box(Vector3(6.7, 0.14, 3.5), Vector3(x, 2.65, -3.2), Color("fffaf0"))
+	for px in [-3.25, -1.6, 0.05, 1.7, 3.25]:
+		_box(Vector3(0.18, 2.3, 0.1), Vector3(x + px, 1.37, -1.48), Color("c7b597"))
+	# بام دندانه‌ای با نورگیر
 	for i in 4:
-		_prism(Vector3(1.65, 0.9, 3.4), Vector3(x - 2.47 + i * 1.65, 2.95, -3.2), Color("878c96"), null, Vector3(0, 0, 0))
+		_prism(Vector3(1.65, 0.9, 3.4), Vector3(x - 2.47 + i * 1.65, 3.17, -3.2), Color("6f7d82"))
+		_box(Vector3(0.06, 0.55, 3.2), Vector3(x - 2.0 + i * 1.65, 3.1, -3.2), Color("cfe0e4"), null, Vector3(0, 0, 30))
 	# دودکش‌ها
 	_cyl(0.32, 0.38, 4.6, Vector3(x + 1.6, 2.3, -4.2), Color("9c5b4a"))
 	_cyl(0.36, 0.36, 0.25, Vector3(x + 1.6, 4.65, -4.2), Color("6f3a2d"))
@@ -419,22 +440,28 @@ func _build_factory() -> void:
 	_cyl(0.28, 0.32, 3.9, Vector3(x + 2.6, 1.95, -4.2), Color("9c5b4a"))
 	_cyl(0.31, 0.31, 0.22, Vector3(x + 2.6, 3.95, -4.2), Color("6f3a2d"))
 	for i in 5:
-		_window(Vector3(x - 1.6 + i * 0.7, 1.7, -1.48), Vector2(0.45, 0.6), fac_windows)
-	_box(Vector3(1.2, 1.4, 0.08), Vector3(x + 2.4, 0.7, -1.48), Color("6f6a62"))
-	_box(Vector3(2.6, 0.5, 0.06), Vector3(x - 0.2, 0.6, -1.46), Color("4a463f"))
-	_text3d("کارخانه", Vector3(x - 0.2, 0.6, -1.41), 48, Color("f1ead8"))
+		_window(Vector3(x - 1.6 + i * 0.7, 1.85, -1.48), Vector2(0.45, 0.6), fac_windows)
+	# درِ کرکره‌ای بار
+	_box(Vector3(1.35, 1.55, 0.06), Vector3(x + 2.4, 0.85, -1.49), Color("fffaf0"))
+	_box(Vector3(1.2, 1.4, 0.08), Vector3(x + 2.4, 0.8, -1.47), Color("7d8487"))
+	for k in 6:
+		_box(Vector3(1.2, 0.03, 0.1), Vector3(x + 2.4, 0.25 + k * 0.22, -1.45), Color("6a7174"))
+	_box(Vector3(1.6, 0.08, 0.55), Vector3(x + 2.4, 1.7, -1.25), Color("1f6f5c"))
+	# تابلو
+	_box(Vector3(2.75, 0.62, 0.06), Vector3(x - 0.2, 0.75, -1.47), Color("fffaf0"))
+	_box(Vector3(2.6, 0.5, 0.08), Vector3(x - 0.2, 0.75, -1.45), Color("1f6f5c"))
+	_text3d("کارخانه", Vector3(x - 0.2, 0.75, -1.4), 46, Color("fffaf0"))
 	gear = Node3D.new()
 	gear.position = Vector3(x - 2.6, 1.0, -1.42)
 	world.add_child(gear)
-	_cyl(0.42, 0.42, 0.12, Vector3.ZERO, Color("e0a526"), gear, 10, Vector3(90, 0, 0))
+	_cyl(0.42, 0.42, 0.12, Vector3.ZERO, Color("c9842b"), gear, 10, Vector3(90, 0, 0))
 	for i in 8:
 		var a := i * TAU / 8.0
-		var tooth := _box(Vector3(0.14, 0.2, 0.12), Vector3(cos(a) * 0.5, sin(a) * 0.5, 0), Color("e0a526"), gear)
+		var tooth := _box(Vector3(0.14, 0.2, 0.12), Vector3(cos(a) * 0.5, sin(a) * 0.5, 0), Color("c9842b"), gear)
 		tooth.rotation.z = a - PI / 2.0
 	_cyl(0.14, 0.14, 0.16, Vector3.ZERO, Color("8a8070"), gear, 8, Vector3(90, 0, 0))
 	boxes_root = Node3D.new()
 	world.add_child(boxes_root)
-
 
 func _build_bank() -> void:
 	var x := X_BANK
@@ -468,41 +495,57 @@ func _build_bank() -> void:
 
 func _build_press() -> void:
 	var x := X_PRESS
-	_box(Vector3(1.3, 1.5, 1.3), Vector3(x, 0.75, -2.2), Color("3e5f5a"))
-	_box(Vector3(0.6, 0.45, 0.6), Vector3(x, 1.72, -2.2), Color("2b4440"))
-	_box(Vector3(1.0, 0.1, 0.5), Vector3(x, 0.4, -1.35), Color("cfe3d8"))
+	# سکو و بدنه‌ی دستگاه با پنل کنترل
+	_box(Vector3(1.6, 0.14, 1.6), Vector3(x, 0.07, -2.2), Color("bdb3a1"))
+	_box(Vector3(1.3, 1.45, 1.3), Vector3(x, 0.86, -2.2), Color("2f5f55"))
+	_box(Vector3(1.36, 0.1, 1.36), Vector3(x, 1.6, -2.2), Color("c9842b"))
+	_box(Vector3(0.6, 0.45, 0.6), Vector3(x, 1.88, -2.2), Color("244a43"))
+	_box(Vector3(0.3, 0.2, 0.04), Vector3(x + 0.35, 1.3, -1.54), Color("9fe0c8"))
+	_box(Vector3(1.0, 0.1, 0.5), Vector3(x, 0.45, -1.35), Color("e9e0cc"))
 	for i in 2:
 		var r := Node3D.new()
 		r.position = Vector3(x - 0.3 + i * 0.6, 1.0, -1.52)
 		world.add_child(r)
-		_cyl(0.2, 0.2, 0.12, Vector3.ZERO, Color("cfd8d6"), r, 12, Vector3(90, 0, 0))
-		_box(Vector3(0.34, 0.06, 0.14), Vector3.ZERO, Color("2b4440"), r)
+		_cyl(0.2, 0.2, 0.12, Vector3.ZERO, Color("e9e0cc"), r, 12, Vector3(90, 0, 0))
+		_box(Vector3(0.34, 0.06, 0.14), Vector3.ZERO, Color("244a43"), r)
 		rollers.append(r)
-	_text3d("چاپخانه‌ی پول", Vector3(x, 2.35, -2.2), 34, Color.WHITE, null, Color(0, 0, 0, 0.6), true)
-
+	_text3d("چاپخانه‌ی پول", Vector3(x, 2.45, -2.2), 34, Color("fffaf0"), null, Color("1f4f44"), true)
 
 func _build_central_bank() -> void:
 	var x := X_CB
-	_box(Vector3(4.8, 0.25, 3.6), Vector3(x, 0.12, -3.0), Color("d6ccb7"))
-	_box(Vector3(4.4, 0.25, 3.2), Vector3(x, 0.37, -3.0), Color("e2d9c6"))
-	_box(Vector3(3.8, 2.4, 2.2), Vector3(x, 1.7, -3.4), Color("e9dfca"))
+	# سکوی پله‌ای
+	_box(Vector3(5.0, 0.2, 3.8), Vector3(x, 0.1, -3.0), Color("cfc6b4"))
+	_box(Vector3(4.6, 0.2, 3.4), Vector3(x, 0.3, -3.0), Color("ddd4c2"))
+	_box(Vector3(4.2, 0.2, 3.0), Vector3(x, 0.5, -3.0), Color("e9e0cc"))
+	# بدنه، پنجره‌ها و در
+	_box(Vector3(3.8, 2.3, 2.2), Vector3(x, 1.75, -3.4), Color("efe6d2"))
+	for wx in [-1.2, 1.2]:
+		_box(Vector3(0.55, 1.0, 0.06), Vector3(x + wx, 1.9, -2.29), Color("9fc3cf"))
+	_box(Vector3(0.95, 1.6, 0.06), Vector3(x, 1.4, -2.3), Color("fffaf0"))
+	_box(Vector3(0.8, 1.5, 0.08), Vector3(x, 1.35, -2.28), Color("6b4a35"))
+	# ستون‌ها با سرستون و پایه
 	for i in 5:
-		_cyl(0.16, 0.18, 2.3, Vector3(x - 1.6 + i * 0.8, 1.65, -2.0), Color("fbf6ea"), null, 12)
-	_box(Vector3(4.3, 0.45, 2.9), Vector3(x, 3.03, -2.95), Color("ece2cc"))
-	_prism(Vector3(4.5, 1.1, 2.9), Vector3(x, 3.8, -2.95), Color("f0e6d1"))
-	_cyl(0.22, 0.22, 0.08, Vector3(x, 3.6, -1.48), Color("e8c35a"), null, 14, Vector3(90, 0, 0))
-	_text3d("بانک مرکزی", Vector3(x, 3.03, -1.49), 36, Color("5c5242"))
-	_box(Vector3(0.7, 1.4, 0.08), Vector3(x, 1.2, -2.28), Color("7a553e"))
-	_cyl(0.03, 0.03, 1.4, Vector3(x, 5.0, -2.95), Color("6b6255"), null, 6)
-	flag = _box(Vector3(0.7, 0.42, 0.03), Vector3(x + 0.36, 5.45, -2.95), Color("1f6f5c"))
-
+		var cx := x - 1.6 + i * 0.8
+		_box(Vector3(0.44, 0.12, 0.44), Vector3(cx, 0.66, -2.0), Color("fffaf0"))
+		_cyl(0.15, 0.17, 2.1, Vector3(cx, 1.77, -2.0), Color("fbf6ea"), null, 12)
+		_box(Vector3(0.44, 0.12, 0.44), Vector3(cx, 2.88, -2.0), Color("fffaf0"))
+	# سردر، کتیبه و شیروانی مثلثی
+	_box(Vector3(4.4, 0.42, 2.9), Vector3(x, 3.15, -2.95), Color("ece2cc"))
+	_box(Vector3(2.4, 0.3, 0.05), Vector3(x, 3.15, -1.49), Color("1f6f5c"))
+	_text3d("بانک مرکزی", Vector3(x, 3.15, -1.45), 32, Color("fffaf0"))
+	_box(Vector3(4.6, 0.1, 3.0), Vector3(x, 3.41, -2.95), Color("fffaf0"))
+	_prism(Vector3(4.6, 1.05, 2.9), Vector3(x, 3.98, -2.95), Color("f0e6d1"))
+	_cyl(0.24, 0.24, 0.08, Vector3(x, 3.85, -1.48), Color("c9842b"), null, 16, Vector3(90, 0, 0))
+	_cyl(0.16, 0.16, 0.1, Vector3(x, 3.85, -1.46), Color("e0a24a"), null, 16, Vector3(90, 0, 0))
+	_cyl(0.03, 0.03, 1.4, Vector3(x, 5.1, -2.95), Color("6b6255"), null, 6)
+	flag = _box(Vector3(0.7, 0.42, 0.03), Vector3(x + 0.36, 5.55, -2.95), Color("1f6f5c"))
 
 func _build_decor() -> void:
 	# درخت‌ها و چراغ‌ها
 	for p in [Vector3(-17.5, 0, -2.5), Vector3(-11.6, 0, -4.6), Vector3(-1.3, 0, -4.8), Vector3(5.2, 0, -4.8), Vector3(17.5, 0, -2.5), Vector3(-19, 0, 5.0), Vector3(19, 0, 5.2), Vector3(-8, 0, 5.4), Vector3(9, 0, 5.4)]:
 		_cyl(0.1, 0.13, 0.9, p + Vector3(0, 0.45, 0), Color("6b4a32"), null, 6)
-		_cyl(0.0, 0.75, 1.5, p + Vector3(0, 1.55, 0), Color("4f8f4a"), null, 7)
-		_cyl(0.0, 0.55, 1.1, p + Vector3(0, 2.25, 0), Color("5fa05a"), null, 7)
+		_cyl(0.0, 0.75, 1.5, p + Vector3(0, 1.55, 0), Color("4f7a52"), null, 7)
+		_cyl(0.0, 0.55, 1.1, p + Vector3(0, 2.25, 0), Color("5e8a5c"), null, 7)
 	for lx in [-11.0, -0.8, 5.3, 12.2]:
 		_cyl(0.04, 0.05, 2.0, Vector3(lx, 1.0, 0.1), Color("3b3b44"), null, 6)
 		_sphere(0.13, Vector3(lx, 2.05, 0.1), _mat(Color("fff2c4"), 0.3, true), null, 8)
