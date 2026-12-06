@@ -384,14 +384,14 @@ func _build_bakery() -> void:
 	_box(Vector3(0.8, 1.6, 0.1), Vector3(x + 1.3, 1.0, -1.47), Color("7a4b2a"))
 	_box(Vector3(0.5, 0.5, 0.12), Vector3(x + 1.3, 1.35, -1.44), Color("bfdbe0"))
 	_box(Vector3(1.1, 0.12, 0.4), Vector3(x + 1.3, 0.06, -1.3), Color("cfc6b4"))
-	# تخته‌سیاه قیمت
-	_box(Vector3(1.6, 0.9, 0.08), Vector3(x + 2.6, 0.75, -0.6), Color("2f4b3c"), null, Vector3(-12, 0, 0))
-	_box(Vector3(1.7, 1.0, 0.06), Vector3(x + 2.6, 0.75, -0.64), Color("8f6a48"), null, Vector3(-12, 0, 0))
-	_box(Vector3(0.06, 1.0, 0.06), Vector3(x + 1.9, 0.5, -0.45), Color("7a4b2a"))
-	_box(Vector3(0.06, 1.0, 0.06), Vector3(x + 3.3, 0.5, -0.45), Color("7a4b2a"))
-	_text3d("قیمت نان", Vector3(x + 2.6, 1.02, -0.53), 28, Color("cfe3d4"), null).rotation_degrees.x = -12
-	price_label = _text3d("", Vector3(x + 2.6, 0.7, -0.5), 48, Color.WHITE, null)
-	price_label.rotation_degrees.x = -12
+	# تخته‌سیاه قیمت، روی پایه‌ی بلند تا صف مردم جلویش را نگیرد
+	_box(Vector3(1.8, 1.0, 0.08), Vector3(x + 2.6, 2.05, -0.6), Color("2f4b3c"), null, Vector3(-8, 0, 0))
+	_box(Vector3(1.9, 1.1, 0.06), Vector3(x + 2.6, 2.05, -0.64), Color("8f6a48"), null, Vector3(-8, 0, 0))
+	_box(Vector3(0.08, 2.6, 0.08), Vector3(x + 1.75, 1.3, -0.7), Color("7a4b2a"))
+	_box(Vector3(0.08, 2.6, 0.08), Vector3(x + 3.45, 1.3, -0.7), Color("7a4b2a"))
+	_text3d("قیمت نان", Vector3(x + 2.6, 2.36, -0.53), 30, Color("cfe3d4"), null).rotation_degrees.x = -8
+	price_label = _text3d("", Vector3(x + 2.6, 1.98, -0.5), 54, Color.WHITE, null)
+	price_label.rotation_degrees.x = -8
 
 func _build_homes() -> void:
 	var walls := [Color("e6b694"), Color("b8ccae"), Color("e9d39a")]
@@ -555,11 +555,11 @@ func _build_central_bank() -> void:
 
 func _build_decor() -> void:
 	# درخت‌ها و چراغ‌ها
-	for p in [Vector3(-17.5, 0, -2.5), Vector3(-11.6, 0, -4.6), Vector3(-1.3, 0, -4.8), Vector3(5.2, 0, -4.8), Vector3(17.5, 0, -2.5), Vector3(-19, 0, 5.0), Vector3(19, 0, 5.2), Vector3(-8, 0, 5.4), Vector3(9, 0, 5.4)]:
+	for p in [Vector3(-17.5, 0, -2.5), Vector3(-11.6, 0, -4.6), Vector3(-1.3, 0, -4.8), Vector3(5.2, 0, -4.8), Vector3(17.5, 0, -2.5), Vector3(-19, 0, 5.0), Vector3(19, 0, 5.2), Vector3(-6.6, 0, 5.4), Vector3(9, 0, 5.4)]:
 		_cyl(0.1, 0.13, 0.9, p + Vector3(0, 0.45, 0), Color("6b4a32"), null, 6)
 		_cyl(0.0, 0.75, 1.5, p + Vector3(0, 1.55, 0), Color("4f7a52"), null, 7)
 		_cyl(0.0, 0.55, 1.1, p + Vector3(0, 2.25, 0), Color("5e8a5c"), null, 7)
-	for lx in [-11.0, -0.8, 5.3, 12.2]:
+	for lx in [-9.2, -0.8, 5.3, 12.2]:
 		_cyl(0.04, 0.05, 2.0, Vector3(lx, 1.0, 0.1), Color("3b3b44"), null, 6)
 		_sphere(0.13, Vector3(lx, 2.05, 0.1), _mat(Color("fff2c4"), 0.3, true), null, 8)
 
