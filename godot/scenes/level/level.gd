@@ -78,6 +78,8 @@ func _ready() -> void:
 		hud.add_meter("gov", "minister", "رضایت دولت")
 	hud.set_meter("people", people)
 	hud.set_meter("gov", gov)
+	if GameState.debug.has("ask"):  # دیباگ: نمایش مستقیم یک انتخاب
+		_do_choice.call_deferred(GameState.debug.ask)
 	hud.set_goal("[b]هدف:[/b] " + cfg.get("goal_text", ""))
 	hud.set_simple_equation(cfg.num >= 1 and cfg.num <= 4)
 	GameState.card_unlocked.connect(_on_card)

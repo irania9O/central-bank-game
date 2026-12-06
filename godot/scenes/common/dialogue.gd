@@ -15,6 +15,7 @@ var _hint: Label
 var _typing := false
 var _tween: Tween
 var _options: Array = []
+var _accepting := false
 
 
 func _ready() -> void:
@@ -114,6 +115,7 @@ func _open(who: String, expr: String, text: String, options: Array) -> int:
 
 	Sfx.play("open")
 	_typing = true
+	_accepting = true
 	var chars := maxi(1, _text.get_total_character_count())
 	_tween = create_tween()
 	_tween.tween_property(_text, "visible_ratio", 1.0, chars * 0.022)
@@ -121,6 +123,7 @@ func _open(who: String, expr: String, text: String, options: Array) -> int:
 	if GameState.debug.has("autoplay"):
 		_auto.call_deferred()
 	var choice: int = await _closed
+	_accepting = false
 	var out := create_tween().set_parallel(true)
 	out.tween_property(_dim, "modulate:a", 0.0, 0.2)
 	out.tween_property(_box, "modulate:a", 0.0, 0.2)
@@ -146,14 +149,25 @@ func _finish_typing() -> void:
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.pressed.connect(func(): Sfx.play("click"); _closed.emit(i))
 			_choices.add_child(b)
+	_relayout.call_deferred()
+	await get_tree().process_frame
+	_relayout()
+
+
+## بعد از اضافه شدن گزینه‌ها اندازه‌ی کادر عوض می‌شود؛ کادر و چهره را دوباره جا بده
+func _relayout() -> void:
 	_box.reset_size()
 	var vp := get_viewport_rect().size
-	_box.position.y = vp.y - _box.size.y - 40
+	_box.position = Vector2((vp.x - _box.size.x) / 2.0, vp.y - _box.size.y - 40)
 	_portrait.position = Vector2(_box.position.x + _box.size.x - 245, _box.position.y + _box.size.y - 272 - 8)
 
 
-func _gui_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+## کلیک روی هر جای صفحه (حتی روی خود کادر) گفت‌وگو را جلو می‌برد؛ دکمه‌های گزینه جدا کار می‌کنند
+func _input(e: InputEvent) -> void:
+	if not visible or not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+		return
+	if _typing or _options.is_empty():
+		get_viewport().set_input_as_handled()
 		_advance()
 
 
@@ -164,6 +178,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _advance() -> void:
+	if not _accepting:
+		return
 	if _typing:
 		_finish_typing()
 	elif _options.is_empty():
@@ -173,4 +189,6 @@ func _advance() -> void:
 func _auto() -> void:
 	await get_tree().create_timer(0.05).timeout
 	_finish_typing()
+	if GameState.debug.has("hold") and not _options.is_empty():
+		return
 	_closed.emit(-1 if _options.is_empty() else int(GameState.debug.get("pick", "0")))

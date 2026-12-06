@@ -95,7 +95,7 @@ func _build_bottom() -> void:
 	m.add_theme_constant_override("margin_top", 0)
 	add_child(m)
 	m.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	m.offset_top = -270
+	m.offset_top = -296
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	m.add_child(row)
@@ -104,9 +104,9 @@ func _build_bottom() -> void:
 	var dec := _panel(row, 320)
 	panel_dec = dec
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 2)
 	dec.add_child(v)
-	v.add_child(ThemeBuilder.label("تصمیم‌های بانک مرکزی", "Heading"))
+	v.add_child(ThemeBuilder.label("تصمیم‌های بانک مرکزی", "Heading", 20))
 	var mrow := _slider_row(v, "چاپ پول (تغییر M)", -20, 50, 0)
 	money_slider = mrow[0]
 	money_out = mrow[1]
@@ -225,7 +225,7 @@ func _panel(parent: Control, w: float) -> PanelContainer:
 func _slider_row(parent: Control, text: String, lo: float, hi: float, val: float) -> Array:
 	var h := HBoxContainer.new()
 	parent.add_child(h)
-	var l := ThemeBuilder.label(text, "", 17)
+	var l := ThemeBuilder.label(text, "", 16)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	var out := ThemeBuilder.label("", "Big", 20, ThemeBuilder.ACCENT)
@@ -235,7 +235,7 @@ func _slider_row(parent: Control, text: String, lo: float, hi: float, val: float
 	s.max_value = hi
 	s.step = 1
 	s.value = val
-	s.custom_minimum_size.y = 30
+	s.custom_minimum_size.y = 24
 	s.layout_direction = Control.LAYOUT_DIRECTION_LTR
 	parent.add_child(s)
 	return [s, out]
