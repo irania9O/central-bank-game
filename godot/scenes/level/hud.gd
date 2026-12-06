@@ -347,7 +347,7 @@ func add_news(n: Dictionary) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
 	p.add_child(v)
-	var t := ThemeBuilder.label(n.title, "", 16)
+	var t := ThemeBuilder.label(n.title, "", 18)
 	t.add_theme_font_override("font", ThemeBuilder.font_bold)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
@@ -363,10 +363,67 @@ func add_news(n: Dictionary) -> void:
 	for i in news_list.get_child_count():
 		var c: PanelContainer = news_list.get_child(i)
 		c.self_modulate = Color("fff3d6") if i == 0 else Color.WHITE
+		if i > 0:
+			c.modulate.a = 0.55
+			var tl: Label = c.get_child(0).get_child(0)
+			tl.add_theme_font_size_override("font_size", 15)
 	p.modulate.a = 0.0
 	create_tween().tween_property(p, "modulate:a", 1.0, 0.5)
 	if news_list.get_child_count() > 1:
-		flash.call_deferred(panel_news)
+		_headline(n.title)
+
+
+## تیتر خبر تازه چند ثانیه روی شهر می‌آید و بعد به سمت روزنامه می‌رود
+var _cur_headline: Control
+
+func _headline(title: String) -> void:
+	if is_instance_valid(_cur_headline):
+		_cur_headline.queue_free()
+	var box := PanelContainer.new()
+	_cur_headline = box
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", ThemeBuilder.box(Color("fbf6ea"), 6, ThemeBuilder.INK, 3, 10, 18))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	box.add_child(v)
+	var k := ThemeBuilder.label("روزنامه‌ی اقتصاد · خبر فوری", "Muted", 14)
+	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(k)
+	var sep := HSeparator.new()
+	v.add_child(sep)
+	var t := ThemeBuilder.label(title, "", 26)
+	t.add_theme_font_override("font", ThemeBuilder.font_bold)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 560
+	v.add_child(t)
+	add_child(box)
+	await get_tree().process_frame
+	box.reset_size()
+	box.pivot_offset = box.size / 2.0
+	var vs := get_viewport_rect().size
+	box.position = Vector2((vs.x - box.size.x) / 2.0, 110.0)
+	box.scale = Vector2(0.6, 0.6)
+	box.rotation = -0.06
+	box.modulate.a = 0.0
+	Sfx.play("click", 0.8)
+	var tw := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(box, "scale", Vector2.ONE, 0.45)
+	tw.tween_property(box, "rotation", 0.0, 0.45)
+	tw.tween_property(box, "modulate:a", 1.0, 0.25)
+	await get_tree().create_timer(3.0).timeout
+	if not is_instance_valid(box) or box.is_queued_for_deletion():
+		return
+	var target := panel_news.get_global_rect().get_center() - box.size / 2.0
+	var tw2 := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw2.tween_property(box, "position", target, 0.6)
+	tw2.tween_property(box, "scale", Vector2(0.3, 0.3), 0.6)
+	tw2.tween_property(box, "modulate:a", 0.0, 0.6)
+	await tw2.finished
+	if not is_instance_valid(box):
+		return
+	box.queue_free()
+	flash(panel_news)
 
 
 func clear_news() -> void:
