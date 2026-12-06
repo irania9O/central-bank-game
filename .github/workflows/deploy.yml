@@ -9,6 +9,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  packages: write
 
 concurrency:
   group: pages
@@ -59,6 +60,20 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: godot/build/web
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: godot
+          push: true
+          tags: |
+            ghcr.io/irania9o/central-bank-game:latest
+            ghcr.io/irania9o/central-bank-game:${{ github.sha }}
 
   deploy:
     needs: build
