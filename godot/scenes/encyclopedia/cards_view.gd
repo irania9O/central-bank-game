@@ -27,7 +27,7 @@ func _card(id: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	p.add_child(v)
-	var t := ThemeBuilder.label(c.title if open else "🔒 " + c.title, "Heading", 21, ThemeBuilder.INK if open else ThemeBuilder.MUTED)
+	var t := ThemeBuilder.label(c.title if open else "قفل · " + c.title, "Heading", 21, ThemeBuilder.INK if open else ThemeBuilder.MUTED)
 	v.add_child(t)
 	v.add_child(ThemeBuilder.label(c.era, "Muted", 14))
 	var body := ThemeBuilder.label(c.text if open else c.hint, "", 15, ThemeBuilder.INK if open else ThemeBuilder.MUTED)

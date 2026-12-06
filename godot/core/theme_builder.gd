@@ -30,6 +30,10 @@ static func load_fonts() -> void:
 	font_regular = load("res://fonts/Vazirmatn-Regular.ttf")
 	font_bold = load("res://fonts/Vazirmatn-Bold.ttf")
 	font_black = load("res://fonts/Vazirmatn-Black.ttf")
+	# Vazirmatn lacks arrows/stars/check marks; web builds have no system fonts to fall back on.
+	var symbols: Font = load("res://fonts/DejaVuSans.ttf")
+	for f in [font_regular, font_bold, font_black]:
+		f.fallbacks = [symbols]
 
 
 static func box(bg: Color, radius: int = 14, border: Color = Color.TRANSPARENT, border_w: int = 0, shadow: int = 0, pad: int = 12) -> StyleBoxFlat:

@@ -49,6 +49,7 @@ func _ready() -> void:
 	_role.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(_role)
 	_text = RichTextLabel.new()
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.scroll_active = false

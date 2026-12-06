@@ -110,6 +110,7 @@ func _build_bottom() -> void:
 	forced_note.visible = false
 	v.add_child(forced_note)
 	goal_text = RichTextLabel.new()
+	goal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	goal_text.bbcode_enabled = true
 	goal_text.fit_content = true
 	goal_text.scroll_active = false
@@ -269,6 +270,7 @@ func _build_overlays() -> void:
 	event_banner.visible = false
 	add_child(event_banner)
 	event_label = RichTextLabel.new()
+	event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	event_label.bbcode_enabled = true
 	event_label.fit_content = true
 	event_label.custom_minimum_size.x = 720
@@ -282,6 +284,7 @@ func _build_overlays() -> void:
 	toast_panel.visible = false
 	add_child(toast_panel)
 	toast_label = RichTextLabel.new()
+	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	toast_label.bbcode_enabled = true
 	toast_label.fit_content = true
 	toast_label.custom_minimum_size.x = 340
