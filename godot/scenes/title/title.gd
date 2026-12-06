@@ -19,6 +19,7 @@ func _ready() -> void:
 	econ = Economy.create()
 	city.update_state(econ, true)
 	city.show_info(false)
+	city.set_framing(7.0, 30.0)  # بانک‌ها بیرون از کارت منو دیده شوند
 
 	var ui := CanvasLayer.new()
 	add_child(ui)
@@ -32,8 +33,8 @@ func _ready() -> void:
 	# کارت منو سمت راست؛ شهر در سمت چپ دیده می‌شود
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", ThemeBuilder.box(Color(ThemeBuilder.PANEL, 0.95), 22, ThemeBuilder.LINE, 1, 12, 36))
-	card.position = Vector2(80, 90)  # RTL: از راست اندازه‌گیری می‌شود
-	card.custom_minimum_size = Vector2(420, 720)
+	card.position = Vector2(40, 90)  # RTL: از راست اندازه‌گیری می‌شود
+	card.custom_minimum_size = Vector2(380, 720)
 	root.add_child(card)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 14)
@@ -65,10 +66,10 @@ func _ready() -> void:
 	var fill := Control.new()
 	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(fill)
-	var credit := ThemeBuilder.label("بر اساس مقاله‌ی «نظریه‌ی مقداری پول» ویکی‌پدیای فارسی", "Muted", 14)
+	var credit := ThemeBuilder.label("بر اساس ویکی‌پدیای فارسی", "Muted", 14)
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	credit.custom_minimum_size.x = 340
+	credit.custom_minimum_size.x = 300
 	col.add_child(credit)
 
 	var top := CanvasLayer.new()

@@ -81,6 +81,12 @@ class Overlay extends Node2D:
 		city._draw_overlay(self)
 
 
+## قاب‌بندی دوربین برای صفحه‌هایی که بخشی از شهر را پوشانده‌اند (مثل منوی عنوان)
+func set_framing(h_offset: float, fov: float) -> void:
+	cam.h_offset = h_offset
+	cam.fov = fov
+
+
 func _ready() -> void:
 	for k in MOODS.good:
 		col[k] = MOODS.good[k]
