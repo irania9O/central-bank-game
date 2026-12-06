@@ -150,5 +150,10 @@ func _settings() -> void:
 	reset.theme_type_variation = "SecondaryButton"
 	reset.pressed.connect(func(): GameState.progress.stars = {}; GameState.progress.cards = []; reset.text = "پاک شد ✓")
 	box.add_child(reset)
+	var tut := Button.new()
+	tut.text = "نمایش دوباره‌ی راهنما"
+	tut.theme_type_variation = "SecondaryButton"
+	tut.pressed.connect(func(): GameState.progress.tutorial = {}; tut.text = "راهنما دوباره نمایش داده می‌شود ✓")
+	box.add_child(tut)
 	await modal.open("تنظیمات", "", [["ذخیره و بستن", "PrimaryButton"]], box)
 	GameState.save_progress()

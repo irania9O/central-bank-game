@@ -7,6 +7,7 @@ signal open_cards
 signal open_menu
 
 const Chart := preload("res://scenes/level/chart.gd")
+const TERM_NAMES := {"M": "پول نقد", "V": "دفعات خرج", "M2": "سپرده", "V2": "گردش سپرده", "P": "قیمت", "T": "تولید"}
 
 var money_slider: HSlider
 var money_out: Label
@@ -34,6 +35,14 @@ var _values := {}
 var _forced_min := -20.0
 var meters := {}
 var goal_text: RichTextLabel
+# بخش‌ها برای راهنما
+var panel_dec: Control
+var panel_eq: Control
+var eq_line: HBoxContainer
+var stats_row: Control
+var panel_chart: Control
+var panel_news: Control
+var simple_eq := false
 
 
 func _ready() -> void:
@@ -93,6 +102,7 @@ func _build_bottom() -> void:
 
 	# تصمیم‌ها
 	var dec := _panel(row, 320)
+	panel_dec = dec
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	dec.add_child(v)
@@ -111,6 +121,7 @@ func _build_bottom() -> void:
 	v.add_child(forced_note)
 	goal_text = RichTextLabel.new()
 	goal_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	goal_text.text_direction = Control.TEXT_DIRECTION_RTL
 	goal_text.bbcode_enabled = true
 	goal_text.fit_content = true
 	goal_text.scroll_active = false
@@ -131,6 +142,7 @@ func _build_bottom() -> void:
 
 	# معادله
 	var eq := _panel(row, 0)
+	panel_eq = eq
 	eq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var ev := VBoxContainer.new()
 	ev.add_theme_constant_override("separation", 6)
@@ -141,6 +153,7 @@ func _build_bottom() -> void:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 2)
 	ev.add_child(line)
+	eq_line = line
 	var parts := [["M", "پول نقد"], "×", ["V", "سرعت گردش نقد"], "+", ["M2", "سپرده‌ها"], "×", ["V2", "سرعت گردش سپرده"], "=", ["P", "سطح قیمت"], "×", ["T", "حجم معاملات"]]
 	for p in parts:
 		if p is String:
@@ -156,11 +169,13 @@ func _build_bottom() -> void:
 	var srow := HBoxContainer.new()
 	srow.add_theme_constant_override("separation", 8)
 	ev.add_child(srow)
+	stats_row = srow
 	for k in [["infl", "تورم امسال"], ["unemp", "بیکاری"], ["growth", "رشد تولید"], ["bread", "قیمت یک نان"]]:
 		srow.add_child(_stat(k[0], k[1]))
 
 	# نمودار
 	var cp := _panel(row, 300)
+	panel_chart = cp
 	var cv := VBoxContainer.new()
 	cp.add_child(cv)
 	cv.add_child(ThemeBuilder.label("روند (نسبت به سال اول)", "Heading", 18))
@@ -183,6 +198,7 @@ func _build_bottom() -> void:
 
 	# روزنامه
 	var np := _panel(row, 330)
+	panel_news = np
 	var nv := VBoxContainer.new()
 	np.add_child(nv)
 	nv.add_child(ThemeBuilder.label("روزنامه‌ی اقتصاد", "Heading"))
@@ -229,7 +245,7 @@ func _term(key: String, tip: String) -> Control:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "CardPanel"
 	p.tooltip_text = tip
-	p.custom_minimum_size.x = 62
+	p.custom_minimum_size.x = 72
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -4)
 	p.add_child(v)
@@ -240,7 +256,10 @@ func _term(key: String, tip: String) -> Control:
 	var val := ThemeBuilder.label("", "Muted", 13)
 	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(val)
-	terms[key] = {"panel": p, "label": val}
+	var nm := ThemeBuilder.label(TERM_NAMES[key], "", 11, ThemeBuilder.ACCENT)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nm)
+	terms[key] = {"panel": p, "label": val, "name": nm}
 	return p
 
 
@@ -271,6 +290,7 @@ func _build_overlays() -> void:
 	add_child(event_banner)
 	event_label = RichTextLabel.new()
 	event_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	event_label.text_direction = Control.TEXT_DIRECTION_RTL
 	event_label.bbcode_enabled = true
 	event_label.fit_content = true
 	event_label.custom_minimum_size.x = 720
@@ -285,6 +305,7 @@ func _build_overlays() -> void:
 	add_child(toast_panel)
 	toast_label = RichTextLabel.new()
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	toast_label.text_direction = Control.TEXT_DIRECTION_RTL
 	toast_label.bbcode_enabled = true
 	toast_label.fit_content = true
 	toast_label.custom_minimum_size.x = 340
@@ -344,6 +365,8 @@ func add_news(n: Dictionary) -> void:
 		c.self_modulate = Color("fff3d6") if i == 0 else Color.WHITE
 	p.modulate.a = 0.0
 	create_tween().tween_property(p, "modulate:a", 1.0, 0.5)
+	if news_list.get_child_count() > 1:
+		flash.call_deferred(panel_news)
 
 
 func clear_news() -> void:
@@ -381,8 +404,14 @@ func set_forced(min_pct: float, text: String) -> void:
 # ---------- نمایش وضعیت ----------
 func show_state(s: Dictionary, prev: Dictionary = {}) -> void:
 	year_label.text = "سال " + Fa.num(s.year)
-	_set_term("M", s.M, func(v): return Fa.big(v), prev)
-	_set_term("V", s.V, func(v): return Fa.num(v, 2), prev)
+	if simple_eq:
+		# بدون معرفی سپرده‌ها: M = کل پول، V = میانگین دفعات خرج؛ تساوی برقرار می‌ماند
+		var tm: float = s.M + s.M2
+		_set_term("M", tm, func(v): return Fa.big(v), prev, (prev.M + prev.M2) if not prev.is_empty() else 0.0)
+		_set_term("V", (s.P * s.T) / tm, func(v): return Fa.num(v, 2), prev, (prev.P * prev.T) / (prev.M + prev.M2) if not prev.is_empty() else 0.0)
+	else:
+		_set_term("M", s.M, func(v): return Fa.big(v), prev)
+		_set_term("V", s.V, func(v): return Fa.num(v, 2), prev)
 	_set_term("M2", s.M2, func(v): return Fa.big(v), prev)
 	_set_term("V2", s.V2, func(v): return Fa.num(v, 2), prev)
 	_set_term("P", s.P, func(v): return Fa.num(v, 1 if v < 1000 else 0), prev)
@@ -414,7 +443,7 @@ func _tick(key: String, value: float, fmt: Callable, color: Color) -> void:
 	tw.tween_method(func(v): lbl.text = fmt.call(v), from, value, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
-func _set_term(key: String, value: float, fmt: Callable, prev: Dictionary) -> void:
+func _set_term(key: String, value: float, fmt: Callable, prev: Dictionary, prev_value := 0.0) -> void:
 	var tm: Dictionary = terms[key]
 	var from: float = _values.get("eq_" + key, value)
 	_values["eq_" + key] = value
@@ -422,7 +451,8 @@ func _set_term(key: String, value: float, fmt: Callable, prev: Dictionary) -> vo
 	create_tween().tween_method(func(v): lbl.text = fmt.call(v), from, value, 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if prev.is_empty():
 		return
-	var ch: float = value / float(prev[key]) - 1.0
+	var pv: float = prev_value if prev_value != 0.0 else float(prev[key])
+	var ch: float = value / pv - 1.0
 	if absf(ch) > 0.005:
 		var p: PanelContainer = tm.panel
 		p.self_modulate = Color("ffd9b0") if ch > 0 else Color("cfe9fb")
@@ -489,6 +519,23 @@ func set_meter(key: String, value: float) -> void:
 		pt.tween_property(pop, "position:y", pop.position.y + 26, 1.2).set_ease(Tween.EASE_OUT)
 		pt.parallel().tween_property(pop, "modulate:a", 0.0, 1.2).set_delay(0.5)
 		pt.tween_callback(pop.queue_free)
+
+
+## فرمول ساده (M × V = P × T) برای فصل‌هایی که سپرده‌ها هنوز معرفی نشده‌اند
+func set_simple_equation(on: bool) -> void:
+	simple_eq = on
+	for i in [3, 4, 5, 6]:
+		eq_line.get_child(i).visible = not on
+	k_label.visible = not on
+	terms.M.name.text = "پول" if on else TERM_NAMES.M
+
+
+## برجسته کردن کوتاه یک بخش (مثلاً خبر تازه‌ی روزنامه)
+func flash(c: Control) -> void:
+	c.pivot_offset = c.size / 2.0
+	var tw := create_tween()
+	tw.tween_property(c, "scale", Vector2(1.04, 1.04), 0.15)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK)
 
 
 func set_goal(bbcode: String) -> void:

@@ -4,6 +4,9 @@ extends Node2D
 const City := preload("res://scenes/level/city3d.gd")
 const Hud := preload("res://scenes/level/hud.gd")
 const Dialogue := preload("res://scenes/common/dialogue.gd")
+const Coach := preload("res://scenes/common/coach.gd")
+
+signal _tut_ok
 const Modal := preload("res://scenes/common/modal.gd")
 
 const SANDBOX := {
@@ -31,6 +34,8 @@ var over := false
 var city: Node2D
 var hud: Control
 var dialogue: Control
+var coach: Control
+var tut_after_year := false
 var modal: Control
 
 
@@ -59,6 +64,8 @@ func _ready() -> void:
 	top.add_child(dialogue)
 	modal = Modal.new()
 	top.add_child(modal)
+	coach = Coach.new()
+	top.add_child(coach)
 
 	hud.title_label.text = (("فصل %s: " % Fa.num(cfg.num)) if cfg.num > 0 else "") + cfg.title
 	hud.end_year.connect(next_year)
@@ -72,6 +79,7 @@ func _ready() -> void:
 	hud.set_meter("people", people)
 	hud.set_meter("gov", gov)
 	hud.set_goal("[b]هدف:[/b] " + cfg.get("goal_text", ""))
+	hud.set_simple_equation(cfg.num >= 1 and cfg.num <= 4)
 	GameState.card_unlocked.connect(_on_card)
 
 	city.update_state(econ, true)
@@ -87,11 +95,74 @@ func _start() -> void:
 	if cfg.num > 0:
 		await _title_card()
 	GameState.unlock_card("say")
-	await _run_script(0)
+	var tut: bool = cfg.id == "petty" and not _tut_seen("intro")
+	if tut:
+		await _tutorial_intro()
+	else:
+		await _run_script(0)
+		if cfg.get("reserve", false) and cfg.num > 0 and not _tut_seen("deposits"):
+			await _tutorial_deposits()
 	if GameState.debug.has("auto"):
 		await _debug_auto()
 		return
 	await _year_start()
+	if tut and not coach.skipped:
+		await coach.step(_r(hud.end_btn), "عالی! حالا [b]«پایان سال»[/b] را بزن تا یک سال بگذرد و ببینی تصمیمت چه اثری روی شهر دارد.", 7, 10, hud.end_year)
+		tut_after_year = not coach.skipped
+		await coach.finish()
+		if coach.skipped:
+			_tut_mark("intro")
+
+
+# ---------- راهنمای قدم‌به‌قدم ----------
+func _tut_seen(key: String) -> bool:
+	return GameState.progress.get("tutorial", {}).get(key, false)
+
+
+func _tut_mark(key: String) -> void:
+	var t: Dictionary = GameState.progress.get("tutorial", {})
+	t[key] = true
+	GameState.progress.tutorial = t
+	GameState.save_progress()
+
+
+func _r(c: Control) -> Rect2:
+	return c.get_global_rect()
+
+
+func _tutorial_intro() -> void:
+	var city_r := Rect2(0, 80, 1600, 505)
+	var N := 10
+	await coach.step(city_r, "خوش آمدی! من [b]دکتر صدری[/b] هستم، مشاور اقتصادی تو. از امروز [b]رئیس بانک مرکزی[/b] این شهری. بیا با هم یک دور بزنیم.", 1, N, Signal(), "happy")
+	await coach.step(city_r, "این شهر توست. کارخانه کالا می‌سازد، کارگرها دستمزد می‌گیرند و از نانوایی خرید می‌کنند. [b]سکه‌های روی خیابان[/b] همین چرخه‌ی پول‌اند.", 2, N)
+	await coach.step(city_r, "اما سکه کم است! تاجرها پول کافی ندارند، پس کارخانه کمتر تولید کرده و [b]۱۲٪ کارگرها بیکارند[/b]؛ آن‌ها را روی نیمکت جلوی خانه‌ها می‌بینی.", 3, N, Signal(), "worried")
+	await coach.step(_r(hud.eq_line), "این مهم‌ترین ابزار توست: [b]معادله‌ی مبادله[/b].\n[b]M[/b] پولِ در گردش × [b]V[/b] دفعاتی که هر سکه در سال خرج می‌شود = کل خرج مردم.\n[b]P[/b] قیمت‌ها × [b]T[/b] مقدار تولید = ارزش هر چیزی که فروخته شد.\nدو طرف همیشه برابرند!", 4, N)
+	await coach.step(_r(hud.stats_row), "اینجا نتیجه‌ی تصمیم‌هایت را می‌بینی: [b]تورم[/b] (چقدر گران شد)، [b]بیکاری[/b]، [b]رشد تولید[/b] و قیمت یک نان. رنگ سبز یعنی خوب، قرمز یعنی بد.", 5, N)
+	await coach.step(_r(hud.panel_dec), "و اینجا میز کار توست. هدف این فصل پایین همین بخش نوشته شده: [b]بیکاری را به زیر ۵٪ برسان[/b].\nپتی و لاک می‌گفتند وقتی پول کم است، پول بیشتر تجارت را زیاد می‌کند.", 6, N)
+	if hud.money_slider.value < 10:
+		var cb := func(v: float) -> void:
+			if v >= 10:
+				_tut_ok.emit()
+		hud.money_slider.value_changed.connect(cb)
+		await coach.step(_r(hud.panel_dec), "امتحانش کن: اسلایدر [b]«چاپ پول»[/b] را بکش تا روی [b]+۱۰٪[/b] یا بیشتر برسد.", 6, N, _tut_ok)
+		hud.money_slider.value_changed.disconnect(cb)
+
+
+func _tutorial_after_year() -> void:
+	var N := 10
+	await coach.step(_r(hud.eq_line), "ببین چه شد! [b]M[/b] (پول) بالا رفت و چون کارگر بیکار داشتیم، [b]T[/b] (تولید) هم بالا رفت، نه فقط قیمت. خانه‌هایی که تغییر کرده‌اند لحظه‌ای رنگی می‌شوند.", 8, N, Signal(), "happy")
+	await coach.step(_r(hud.panel_news), "این [b]روزنامه‌ی اقتصاد[/b] است. هر سال یک خبر تازه بالای آن می‌آید و [color=#1f6f5c]متن سبز[/color] زیرش درسی است که از آن سال می‌گیری.", 9, N)
+	await coach.step(_r(hud.panel_chart), "این نمودار روند [b]قیمت، پول، تولید و سرعت[/b] را از سال اول نشان می‌دهد. حالا خودت ادامه بده؛ هر وقت گیر کردی، [b]دانشنامه[/b] بالای صفحه کمکت می‌کند. موفق باشی!", 10, N, Signal(), "happy")
+	await coach.finish()
+	_tut_mark("intro")
+
+
+func _tutorial_deposits() -> void:
+	hud.set_simple_equation(false)
+	await coach.step(_r(hud.eq_line), "از این فصل [b]بانک‌ها[/b] هم وارد بازی می‌شوند. معادله دو جزء تازه دارد: [b]M′[/b] پولی که مردم در بانک سپرده گذاشته‌اند و [b]V′[/b] دفعاتی که این سپرده‌ها (با چک و حواله) خرج می‌شوند.", 1, 2)
+	await coach.step(_r(hud.panel_dec), "با اسلایدر [b]«ذخیره‌ی قانونی»[/b] تعیین می‌کنی بانک‌ها چه سهمی از سپرده‌ها را باید نگه دارند. ذخیره‌ی کمتر یعنی وام و سپرده‌ی بیشتر، یعنی [b]M′[/b] بزرگ‌تر.", 2, 2)
+	await coach.finish()
+	_tut_mark("deposits")
 
 
 func _title_card() -> void:
@@ -223,6 +294,9 @@ func next_year() -> void:
 	_update_meters()
 	_update_stats()
 	await get_tree().create_timer(1.6).timeout
+	if tut_after_year:
+		tut_after_year = false
+		await _tutorial_after_year()
 	city.say_mood()
 	await _tips(prev)
 	if await _check_end():

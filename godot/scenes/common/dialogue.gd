@@ -50,6 +50,7 @@ func _ready() -> void:
 	head.add_child(_role)
 	_text = RichTextLabel.new()
 	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_text.text_direction = Control.TEXT_DIRECTION_RTL
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.scroll_active = false

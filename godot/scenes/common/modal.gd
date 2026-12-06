@@ -50,6 +50,7 @@ func open(title: String, body: String, buttons: Array, extra: Control = null, st
 	if body != "":
 		var b := RichTextLabel.new()
 		b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.text_direction = Control.TEXT_DIRECTION_RTL
 		b.bbcode_enabled = true
 		b.fit_content = true
 		b.scroll_active = false
