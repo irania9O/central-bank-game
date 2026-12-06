@@ -95,7 +95,7 @@ func _ready() -> void:
 	skip.text = "رد کردن راهنما"
 	skip.theme_type_variation = "SecondaryButton"
 	skip.add_theme_font_size_override("font_size", 15)
-	skip.pressed.connect(func(): Sfx.play("click"); skipped = true; _next.emit())
+	skip.pressed.connect(func(): Sfx.play("click"); skipped = true; _next.emit(); finish())
 	foot.add_child(skip)
 	_next_btn = Button.new()
 	_next_btn.text = "بعدی"

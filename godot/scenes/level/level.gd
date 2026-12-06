@@ -100,6 +100,8 @@ func _start() -> void:
 	var tut: bool = cfg.id == "petty" and not _tut_seen("intro")
 	if tut:
 		await _tutorial_intro()
+		if coach.skipped:
+			_tut_mark("intro")
 	else:
 		await _run_script(0)
 		if cfg.get("reserve", false) and cfg.num > 0 and not _tut_seen("deposits"):
