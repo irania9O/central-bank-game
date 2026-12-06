@@ -49,7 +49,7 @@ func _ready() -> void:
 	_role.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(_role)
 	_text = RichTextLabel.new()
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_text.text_direction = Control.TEXT_DIRECTION_RTL
 	_text.bbcode_enabled = true
 	_text.fit_content = true
@@ -143,7 +143,7 @@ func _finish_typing() -> void:
 			var b := Button.new()
 			b.theme_type_variation = "ChoiceButton"
 			b.text = "%s) %s" % [["الف", "ب", "پ", "ت"][i], _options[i]]
-			b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.pressed.connect(func(): Sfx.play("click"); _closed.emit(i))
 			_choices.add_child(b)
 	_box.reset_size()

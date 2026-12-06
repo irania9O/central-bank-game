@@ -78,7 +78,7 @@ func _ready() -> void:
 	_text.bbcode_enabled = true
 	_text.fit_content = true
 	_text.scroll_active = false
-	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_text.text_direction = Control.TEXT_DIRECTION_RTL
 	_text.custom_minimum_size.x = 350
 	_text.add_theme_font_size_override("normal_font_size", 18)
@@ -144,6 +144,14 @@ func step(rect: Rect2, text: String, idx: int, total: int, wait_for: Signal = Si
 			wait_for.disconnect(relay)
 	else:
 		await _next
+
+
+## بستن فوری (مثلاً وقتی فصل تمام شد) تا روی پنجره‌های دیگر نماند
+func abort() -> void:
+	skipped = true
+	_next.emit()
+	visible = false
+	modulate.a = 1.0
 
 
 func finish() -> void:

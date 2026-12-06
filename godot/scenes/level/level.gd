@@ -62,10 +62,10 @@ func _ready() -> void:
 	add_child(top)
 	dialogue = Dialogue.new()
 	top.add_child(dialogue)
-	modal = Modal.new()
-	top.add_child(modal)
 	coach = Coach.new()
 	top.add_child(coach)
+	modal = Modal.new()
+	top.add_child(modal)
 
 	hud.title_label.text = (("فصل %s: " % Fa.num(cfg.num)) if cfg.num > 0 else "") + cfg.title
 	hud.end_year.connect(next_year)
@@ -136,7 +136,7 @@ func _tutorial_intro() -> void:
 	await coach.step(city_r, "خوش آمدی! من [b]دکتر صدری[/b] هستم، مشاور اقتصادی تو. از امروز [b]رئیس بانک مرکزی[/b] این شهری. بیا با هم یک دور بزنیم.", 1, N, Signal(), "happy")
 	await coach.step(city_r, "این شهر توست. کارخانه کالا می‌سازد، کارگرها دستمزد می‌گیرند و از نانوایی خرید می‌کنند. [b]سکه‌های روی خیابان[/b] همین چرخه‌ی پول‌اند.", 2, N)
 	await coach.step(city_r, "اما سکه کم است! تاجرها پول کافی ندارند، پس کارخانه کمتر تولید کرده و [b]۱۲٪ کارگرها بیکارند[/b]؛ آن‌ها را روی نیمکت جلوی خانه‌ها می‌بینی.", 3, N, Signal(), "worried")
-	await coach.step(_r(hud.eq_line), "این مهم‌ترین ابزار توست: [b]معادله‌ی مبادله[/b].\n[b]M[/b] پولِ در گردش × [b]V[/b] دفعاتی که هر سکه در سال خرج می‌شود = کل خرج مردم.\n[b]P[/b] قیمت‌ها × [b]T[/b] مقدار تولید = ارزش هر چیزی که فروخته شد.\nدو طرف همیشه برابرند!", 4, N)
+	await coach.step(_r(hud.eq_line), "این مهم‌ترین ابزار توست: [b]معادله‌ی مبادله[/b].\n• سمت چپ: پولِ در گردش ([b]M[/b]) ضرب در تعداد دفعاتی که هر سکه در سال خرج می‌شود ([b]V[/b])؛ یعنی کل خرج مردم.\n• سمت راست: قیمت‌ها ([b]P[/b]) ضرب در مقدار تولید ([b]T[/b])؛ یعنی ارزش هر چیزی که فروخته شد.\nاین دو طرف همیشه با هم برابرند!", 4, N)
 	await coach.step(_r(hud.stats_row), "اینجا نتیجه‌ی تصمیم‌هایت را می‌بینی: [b]تورم[/b] (چقدر گران شد)، [b]بیکاری[/b]، [b]رشد تولید[/b] و قیمت یک نان. رنگ سبز یعنی خوب، قرمز یعنی بد.", 5, N)
 	await coach.step(_r(hud.panel_dec), "و اینجا میز کار توست. هدف این فصل پایین همین بخش نوشته شده: [b]بیکاری را به زیر ۵٪ برسان[/b].\nپتی و لاک می‌گفتند وقتی پول کم است، پول بیشتر تجارت را زیاد می‌کند.", 6, N)
 	if hud.money_slider.value < 10:
@@ -150,7 +150,7 @@ func _tutorial_intro() -> void:
 
 func _tutorial_after_year() -> void:
 	var N := 10
-	await coach.step(_r(hud.eq_line), "ببین چه شد! [b]M[/b] (پول) بالا رفت و چون کارگر بیکار داشتیم، [b]T[/b] (تولید) هم بالا رفت، نه فقط قیمت. خانه‌هایی که تغییر کرده‌اند لحظه‌ای رنگی می‌شوند.", 8, N, Signal(), "happy")
+	await coach.step(_r(hud.eq_line), "ببین چه شد! پول ([b]M[/b]) بالا رفت و چون کارگر بیکار داشتیم، تولید ([b]T[/b]) هم بالا رفت، نه فقط قیمت. خانه‌هایی که تغییر کرده‌اند لحظه‌ای رنگی می‌شوند.", 8, N, Signal(), "happy")
 	await coach.step(_r(hud.panel_news), "این [b]روزنامه‌ی اقتصاد[/b] است. هر سال یک خبر تازه بالای آن می‌آید و [color=#1f6f5c]متن سبز[/color] زیرش درسی است که از آن سال می‌گیری.", 9, N)
 	await coach.step(_r(hud.panel_chart), "این نمودار روند [b]قیمت، پول، تولید و سرعت[/b] را از سال اول نشان می‌دهد. حالا خودت ادامه بده؛ هر وقت گیر کردی، [b]دانشنامه[/b] بالای صفحه کمکت می‌کند. موفق باشی!", 10, N, Signal(), "happy")
 	await coach.finish()
@@ -271,7 +271,7 @@ func _do_choice(id: String) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		pause_menu()
-	elif e.is_action_pressed("ui_accept") and not dialogue.visible and not modal.visible:
+	elif e.is_action_pressed("ui_accept") and not dialogue.visible and not modal.visible and not coach.visible:
 		next_year()
 
 
@@ -407,6 +407,7 @@ func _stars() -> int:
 
 
 func _finish(win: bool) -> void:
+	coach.abort()
 	over = true
 	await get_tree().create_timer(0.8).timeout
 	var stars := _stars() if win else 0
