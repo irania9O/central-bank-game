@@ -29,38 +29,47 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var title := ThemeBuilder.label("بانک مرکزی", "Title", 96, Color.WHITE)
-	title.add_theme_color_override("font_outline_color", Color("1f4f44"))
-	title.add_theme_constant_override("outline_size", 22)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.size = Vector2(1600, 140)
-	title.position = Vector2(0, 40)
-	root.add_child(title)
-	var sub := ThemeBuilder.label("بازی نظریه‌ی مقداری پول  ·  MV = PT", "Heading", 28, Color("fffaf0"))
-	sub.add_theme_color_override("font_outline_color", Color("1f4f44"))
-	sub.add_theme_constant_override("outline_size", 10)
+	# کارت منو سمت راست؛ شهر در سمت چپ دیده می‌شود
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", ThemeBuilder.box(Color(ThemeBuilder.PANEL, 0.95), 22, ThemeBuilder.LINE, 1, 12, 36))
+	card.position = Vector2(80, 90)  # RTL: از راست اندازه‌گیری می‌شود
+	card.custom_minimum_size = Vector2(420, 720)
+	root.add_child(card)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 14)
+	card.add_child(col)
+	var logo := TextureRect.new()
+	logo.texture = load("res://art/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(0, 220)
+	col.add_child(logo)
+	var sub := ThemeBuilder.label("بازی آموزشی نظریه‌ی مقداری پول", "Heading", 21, ThemeBuilder.MUTED)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.size = Vector2(1600, 50)
-	sub.position = Vector2(0, 170)
-	root.add_child(sub)
+	col.add_child(sub)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 10
+	col.add_child(gap)
 
 	var menu := VBoxContainer.new()
-	menu.add_theme_constant_override("separation", 12)
-	menu.position = Vector2(620, 250)
-	menu.custom_minimum_size.x = 360
-	root.add_child(menu)
+	menu.add_theme_constant_override("separation", 10)
+	col.add_child(menu)
 	var started := GameState.total_stars() > 0
 	_btn(menu, "ادامه‌ی کمپین" if started else "شروع کمپین", "PrimaryButton", func(): Transition.go("res://scenes/map/map.tscn"))
 	_btn(menu, "آزمایشگاه آزاد", "SecondaryButton", func(): Transition.go("res://scenes/level/level.tscn", {}))
 	_btn(menu, "دانشنامه", "SecondaryButton", _cards)
 	_btn(menu, "تنظیمات", "SecondaryButton", _settings)
-	_btn(menu, "خروج", "SecondaryButton", func(): get_tree().quit())
+	if OS.get_name() != "Web":
+		_btn(menu, "خروج", "SecondaryButton", func(): get_tree().quit())
 
-	var credit := ThemeBuilder.label("بر اساس مقاله‌ی «نظریه مقداری پول» ویکی‌پدیای فارسی", "Muted", 15, Color(1, 1, 1, 0.8))
-	credit.position = Vector2(0, 228)
-	credit.size = Vector2(1600, 30)
+	var fill := Control.new()
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(fill)
+	var credit := ThemeBuilder.label("بر اساس مقاله‌ی «نظریه‌ی مقداری پول» ویکی‌پدیای فارسی", "Muted", 14)
 	credit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(credit)
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	credit.custom_minimum_size.x = 340
+	col.add_child(credit)
 
 	var top := CanvasLayer.new()
 	top.layer = 10
@@ -68,12 +77,11 @@ func _ready() -> void:
 	modal = Modal.new()
 	top.add_child(modal)
 
-	menu.modulate.a = 0.0
-	title.scale = Vector2(0.8, 0.8)
-	title.pivot_offset = title.size / 2.0
+	card.modulate.a = 0.0
+	card.position.x += 40
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(title, "scale", Vector2.ONE, 0.8).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(menu, "modulate:a", 1.0, 0.6).set_delay(0.3)
+	tw.tween_property(card, "modulate:a", 1.0, 0.5)
+	tw.tween_property(card, "position:x", card.position.x - 40, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	if GameState.debug.get("open", "") == "cards":
 		_cards.call_deferred()
 	elif GameState.debug.get("open", "") == "settings":
@@ -84,8 +92,8 @@ func _btn(parent: Control, text: String, variation: String, cb: Callable) -> voi
 	var b := Button.new()
 	b.text = text
 	b.theme_type_variation = variation
-	b.custom_minimum_size.y = 58
-	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size.y = 54
+	b.add_theme_font_size_override("font_size", 21)
 	b.pressed.connect(func(): Sfx.play("click"); cb.call())
 	b.mouse_entered.connect(func(): Sfx.play("click", 1.5))
 	parent.add_child(b)

@@ -7,8 +7,8 @@ const W := 1600.0
 const H := 580.0
 
 const MOODS := {
-	"good": {"sky": [Color("3f8fd8"), Color("cfe9f7")], "sun": Color("fff1d6"), "energy": 1.35, "ambient": 0.22, "grass": Color("7cb85e"), "hill": Color("6fae62"), "cloud": Color("ffffff"), "clouds": 4, "fog": 0.0, "fogc": Color("cfe9f7"), "rain": 0.0, "light": 0.0, "label": "مردم راضی‌اند"},
-	"meh": {"sky": [Color("6f9cc0"), Color("e3ebef")], "sun": Color("f4f4f4"), "energy": 1.05, "ambient": 0.22, "grass": Color("8cb86f"), "hill": Color("7fae6f"), "cloud": Color("f2f4f6"), "clouds": 6, "fog": 0.004, "fogc": Color("e3ebef"), "rain": 0.0, "light": 0.0, "label": "مردم کمی نگرانند"},
+	"good": {"sky": [Color("86afc2"), Color("eeeee4")], "sun": Color("fff1d6"), "energy": 1.35, "ambient": 0.22, "grass": Color("a9b48c"), "hill": Color("8fa27a"), "cloud": Color("fffaf0"), "clouds": 4, "fog": 0.0, "fogc": Color("eeeee4"), "rain": 0.0, "light": 0.0, "label": "مردم راضی‌اند"},
+	"meh": {"sky": [Color("8fa5b1"), Color("e9e6dc")], "sun": Color("f4f4f4"), "energy": 1.05, "ambient": 0.22, "grass": Color("a2b083"), "hill": Color("8b9f78"), "cloud": Color("f2f4f6"), "clouds": 6, "fog": 0.004, "fogc": Color("e3ebef"), "rain": 0.0, "light": 0.0, "label": "مردم کمی نگرانند"},
 	"recession": {"sky": [Color("55616d"), Color("a9b2ba")], "sun": Color("c6d0da"), "energy": 0.55, "ambient": 0.2, "grass": Color("8a9a7c"), "hill": Color("6f7e66"), "cloud": Color("7d8791"), "clouds": 10, "fog": 0.02, "fogc": Color("9aa3ab"), "rain": 1.0, "light": 0.0, "label": "بیکاری مردم را غمگین کرده"},
 	"inflation": {"sky": [Color("d2703a"), Color("fbd6a6")], "sun": Color("ffc07a"), "energy": 1.25, "ambient": 0.2, "grass": Color("b8b06a"), "hill": Color("a39a58"), "cloud": Color("f6c99a"), "clouds": 5, "fog": 0.006, "fogc": Color("f6c99a"), "rain": 0.0, "light": 0.0, "label": "گرانی مردم را عصبانی کرده"},
 	"hyper": {"sky": [Color("320d10"), Color("a13a27")], "sun": Color("ff6a48"), "energy": 0.7, "ambient": 0.15, "grass": Color("7e6a4c"), "hill": Color("5a4434"), "cloud": Color("2b1d20"), "clouds": 12, "fog": 0.018, "fogc": Color("6a2420"), "rain": 0.0, "light": 1.0, "label": "ابرتورم! پول بی‌ارزش شده"},
@@ -261,7 +261,7 @@ func _build_env() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure = 0.82
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
+	env.adjustment_saturation = 0.92
 	env.adjustment_contrast = 1.08
 	env.fog_enabled = true
 	env.fog_density = 0.0
