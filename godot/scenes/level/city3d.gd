@@ -327,11 +327,18 @@ func _build_ground() -> void:
 
 
 # ---------- ساختمان‌ها ----------
-func _window(pos: Vector3, size: Vector2, list: Array[MeshInstance3D], parent: Node3D = null) -> void:
-	_box(Vector3(size.x + 0.12, size.y + 0.12, 0.06), pos - Vector3(0, 0, 0.01), Color("fffaf0"), parent)
+func _window(pos: Vector3, size: Vector2, list: Array[MeshInstance3D], parent: Node3D = null, shutters := Color(0, 0, 0, 0)) -> void:
+	_box(Vector3(size.x + 0.14, size.y + 0.14, 0.06), pos - Vector3(0, 0, 0.01), Color("fffaf0"), parent)
 	var w := _box(Vector3(size.x, size.y, 0.08), pos, m_lit, parent)
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	list.append(w)
+	# چهارچوب صلیبی و لبه‌ی پنجره
+	_box(Vector3(0.04, size.y, 0.1), pos + Vector3(0, 0, 0.01), Color("fffaf0"), parent)
+	_box(Vector3(size.x, 0.04, 0.1), pos + Vector3(0, 0, 0.01), Color("fffaf0"), parent)
+	_box(Vector3(size.x + 0.3, 0.07, 0.18), pos + Vector3(0, -size.y / 2.0 - 0.08, 0.05), Color("e9e0cc"), parent)
+	if shutters.a > 0:
+		for sx in [-1.0, 1.0]:
+			_box(Vector3(0.18, size.y + 0.1, 0.05), pos + Vector3(sx * (size.x / 2.0 + 0.17), 0, 0.0), shutters, parent)
 
 
 func _build_bakery() -> void:
@@ -360,16 +367,35 @@ func _build_bakery() -> void:
 
 
 func _build_homes() -> void:
-	var walls := [Color("e9a17c"), Color("9cc5a1"), Color("e7c86e")]
+	var walls := [Color("e6b694"), Color("b8ccae"), Color("e9d39a")]
+	var roofs := [Color("a65540"), Color("5d6b70"), Color("8f4a38")]
+	var shut := [Color("6f8f7a"), Color("8a5a44"), Color("4f6f86")]
 	for i in 3:
 		var x: float = X_HOMES[i]
-		var h := 2.4 if i == 1 else 2.0
-		_box(Vector3(2.5, h, 2.6), Vector3(x, h / 2.0, -3.0), walls[i])
-		_prism(Vector3(2.9, 1.3, 2.9), Vector3(x, h + 0.65, -3.0), Color("b5533c"))
-		_box(Vector3(0.35, 0.9, 0.35), Vector3(x + 0.7, h + 0.9, -3.3), Color("8e3d2b"))
-		_box(Vector3(0.55, 1.05, 0.08), Vector3(x, 0.52, -1.67), Color("6b4c3b"))
-		_window(Vector3(x - 0.75, h * 0.62, -1.66), Vector2(0.5, 0.55), home_windows)
-		_window(Vector3(x + 0.75, h * 0.62, -1.66), Vector2(0.5, 0.55), home_windows)
+		var h := 2.5 if i == 1 else 2.0
+		# پی سنگی، دیوار، نوار بالای دیوار
+		_box(Vector3(2.7, 0.22, 2.8), Vector3(x, 0.11, -3.0), Color("bdb3a1"))
+		_box(Vector3(2.5, h, 2.6), Vector3(x, 0.22 + h / 2.0, -3.0), walls[i])
+		_box(Vector3(2.62, 0.12, 2.72), Vector3(x, 0.22 + h, -3.0), Color("fffaf0"))
+		# بام با لبه‌ی بیرون‌زده و دودکش
+		_prism(Vector3(3.1, 1.2, 3.1), Vector3(x, 0.28 + h + 0.6, -3.0), roofs[i])
+		_box(Vector3(0.36, 1.0, 0.36), Vector3(x + 0.75, 0.28 + h + 0.8, -3.35), Color("9b8b78"))
+		_box(Vector3(0.46, 0.08, 0.46), Vector3(x + 0.75, 0.28 + h + 1.32, -3.35), Color("7f7264"))
+		# در با قاب، سایبان و پله
+		_box(Vector3(0.72, 1.18, 0.06), Vector3(x, 0.8, -1.69), Color("fffaf0"))
+		_box(Vector3(0.56, 1.06, 0.08), Vector3(x, 0.76, -1.67), shut[i].darkened(0.25))
+		_sphere(0.04, Vector3(x + 0.18, 0.76, -1.6), Color("e8c35a"), null, 6)
+		_box(Vector3(0.95, 0.06, 0.4), Vector3(x, 1.45, -1.5), roofs[i], null, Vector3(-14, 0, 0))
+		_box(Vector3(0.9, 0.12, 0.36), Vector3(x, 0.06, -1.5), Color("cfc6b4"))
+		var wy := 0.22 + h * 0.6
+		_window(Vector3(x - 0.78, wy, -1.66), Vector2(0.48, 0.52), home_windows, null, shut[i])
+		_window(Vector3(x + 0.78, wy, -1.66), Vector2(0.48, 0.52), home_windows, null, shut[i])
+		if i == 1:
+			_window(Vector3(x, 0.22 + h - 0.05, -1.66), Vector2(0.4, 0.3), home_windows)
+		# باغچه‌ی کوچک جلوی خانه
+		for bx in [-0.95, 0.95]:
+			_sphere(0.24, Vector3(x + bx, 0.2, -1.35), Color("6f8f5e"), null, 8)
+
 	# نیمکت و بیکارها
 	_box(Vector3(5.6, 0.08, 0.4), Vector3(X_HOMES[1], 0.45, -0.9), Color("8b6b4a"))
 	for k in [-2.6, 0.0, 2.6]:
@@ -412,14 +438,30 @@ func _build_factory() -> void:
 
 func _build_bank() -> void:
 	var x := X_BANK
-	_box(Vector3(3.6, 3.2, 3.0), Vector3(x, 1.6, -3.0), Color("dce8f2"))
-	_box(Vector3(3.9, 0.35, 3.3), Vector3(x, 3.35, -3.0), Color("2471a3"))
-	_box(Vector3(3.4, 0.3, 2.8), Vector3(x, 3.65, -3.0), Color("c3d6e6"))
-	_box(Vector3(2.0, 0.55, 0.1), Vector3(x, 2.65, -1.45), Color.WHITE)
-	_text3d("بانک", Vector3(x, 2.65, -1.38), 56, Color("2471a3"))
-	_box(Vector3(1.0, 1.5, 0.08), Vector3(x, 0.75, -1.47), Color("4d6f8c"))
-	_box(Vector3(0.7, 0.9, 0.06), Vector3(x - 1.2, 1.5, -1.47), Color("9fd0ea"))
-	_box(Vector3(0.7, 0.9, 0.06), Vector3(x + 1.2, 1.5, -1.47), Color("9fd0ea"))
+	# پایه و بدنه‌ی سنگی با پیلاسترها
+	_box(Vector3(3.9, 0.3, 3.3), Vector3(x, 0.15, -3.0), Color("bdb3a1"))
+	_box(Vector3(3.6, 3.0, 3.0), Vector3(x, 1.8, -3.0), Color("efe8da"))
+	for px in [-1.65, -0.6, 0.6, 1.65]:
+		_box(Vector3(0.22, 2.9, 0.12), Vector3(x + px, 1.75, -1.47), Color("e2d8c3"))
+	# قرنیز و تابلوی سبز
+	_box(Vector3(3.9, 0.22, 3.3), Vector3(x, 3.38, -3.0), Color("e2d8c3"))
+	_box(Vector3(3.7, 0.5, 0.12), Vector3(x, 3.0, -1.45), Color("1f6f5c"))
+	_text3d("بانک", Vector3(x, 3.0, -1.38), 52, Color("fffaf0"))
+	_box(Vector3(3.5, 0.3, 2.8), Vector3(x, 3.64, -3.0), Color("d8cfbd"))
+	# ورودی شیشه‌ای با سایبان و پله
+	_box(Vector3(0.95, 1.7, 0.06), Vector3(x, 1.15, -1.48), Color("fffaf0"))
+	_box(Vector3(0.8, 1.6, 0.08), Vector3(x, 1.1, -1.46), Color("7fa9b8"))
+	_box(Vector3(0.03, 1.6, 0.1), Vector3(x, 1.1, -1.44), Color("fffaf0"))
+	_box(Vector3(1.4, 0.08, 0.6), Vector3(x, 2.1, -1.25), Color("1f6f5c"))
+	_box(Vector3(1.4, 0.12, 0.4), Vector3(x, 0.06, -1.3), Color("cfc6b4"))
+	# پنجره‌های بلند دو طرف
+	for wx in [-1.12, 1.12]:
+		_box(Vector3(0.7, 1.5, 0.06), Vector3(x + wx, 1.55, -1.48), Color("fffaf0"))
+		_box(Vector3(0.58, 1.38, 0.08), Vector3(x + wx, 1.55, -1.46), Color("9fc3cf"))
+		_box(Vector3(0.58, 0.04, 0.1), Vector3(x + wx, 1.75, -1.44), Color("fffaf0"))
+	# دستگاه خودپرداز کوچک
+	_box(Vector3(0.4, 0.7, 0.2), Vector3(x + 1.65, 0.65, -1.3), Color("5d6b70"))
+	_box(Vector3(0.26, 0.18, 0.04), Vector3(x + 1.65, 0.82, -1.19), Color("9fe0c8"), null)
 	vault_root = Node3D.new()
 	world.add_child(vault_root)
 
