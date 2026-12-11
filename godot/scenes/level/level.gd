@@ -38,6 +38,16 @@ var coach: Control
 var tut_after_year := false
 var modal: Control
 
+## autoplay: گزینه‌ی برنده برای هر انتخاب هر فصل. چاپ پول را خودِ autoplay هر سال
+## با پیش‌بینی Economy.step انتخاب می‌کند؛ --money و --pick این‌ها را برای همه‌ی فصل‌ها ثابت می‌کنند.
+const AUTOPLAY_PLAN := {
+	"ricardo": {"picks": {"war_loan": 1, "budget_gap": 1, "election": 1}},
+	"fisher": {"picks": {"bank_rescue": 0, "budget_gap": 1}},
+	"cambridge": {"picks": {"hyper_demand": 2, "reform": 0}},
+}
+const AUTOPLAY_STALL_SEC := 30.0
+var _ap_watchdog: Timer
+
 
 func _ready() -> void:
 	var ch = GameState.params.get("chapter", null)
@@ -89,6 +99,8 @@ func _ready() -> void:
 	_update_year_label()
 	hud.add_news({"title": "%s، %s" % [cfg.place, Fa.digits(str(cfg.start_year))], "body": "قیمت هر نان %s تومان است. %s" % [Fa.big(Fa.bread_price(econ.P)), "بیکاری: " + Fa.pct(econ.unemployment, 0, false)], "lesson": cfg.get("lesson", "")})
 	hud.set_busy(true)
+	if GameState.debug.has("autoplay"):
+		_ap_setup()
 	_start.call_deferred()
 
 
@@ -222,7 +234,7 @@ func _year_start() -> void:
 	busy = false
 	hud.set_busy(false)
 	if GameState.debug.has("autoplay"):
-		hud.money_slider.value = maxf(float(GameState.debug.get("money", "0")), forced * 100.0)
+		hud.money_slider.value = maxf(_ap_money(), forced * 100.0)
 		next_year.call_deferred()
 
 
@@ -249,7 +261,10 @@ func _do_choice(id: String) -> void:
 	var texts := []
 	for o in c.options:
 		texts.append(o.text)
+	if GameState.debug.has("autoplay") and not GameState.debug.has("pick"):
+		dialogue.auto_pick = int(_ap_plan().get("picks", {}).get(id, 0))
 	var i: int = await dialogue.ask(c.who, c.expr, c.text, texts)
+	_ap_log("choice %s -> %d: %s" % [id, i, c.options[i].text])
 	var o: Dictionary = c.options[i]
 	if o.has("gov"):
 		gov = clampf(gov + o.gov, 0, 100)
@@ -297,6 +312,7 @@ func next_year() -> void:
 	_update_year_label()
 	_update_meters()
 	_update_stats()
+	_ap_log("year %d/%d  inflation %.1f%%  unemployment %.1f%%  money %+.1f%%  people %.0f  gov %.0f  good_years %d" % [econ.year, int(cfg.years), econ.inflation * 100, econ.unemployment * 100, g * 100, people, gov, stats.good_years])
 	await get_tree().create_timer(1.6).timeout
 	if tut_after_year:
 		tut_after_year = false
@@ -432,6 +448,17 @@ func _finish(win: bool) -> void:
 		buttons.append(["فصل بعد", "PrimaryButton"])
 	buttons.append(["دوباره", "SecondaryButton"])
 	buttons.append(["نقشه‌ی کمپین", "SecondaryButton"])
+	if GameState.debug.has("autoplay"):
+		if not win:
+			_ap_fail("LOST: goal not reached (%s)" % cfg.get("goal_text", ""))
+			return
+		_ap_log("WON  stars %d  people %.0f" % [stars, people])
+		if has_next and not GameState.debug.has("single"):
+			Transition.go("res://scenes/level/level.tscn", {"chapter": cfg.num + 1})
+		else:
+			print("[autoplay] PASS")
+			get_tree().quit(0)
+		return
 	var i: int = await modal.open("آفرین! فصل تمام شد" if win else "این بار نشد", body, buttons, null, stars if win else -1)
 	var label: String = buttons[i][0]
 	match label:
@@ -447,6 +474,9 @@ func _fired() -> void:
 		await dialogue.say("minister", "angry", "کافی است! دولت دیگر به تو اعتماد ندارد. از امروز رئیس بانک مرکزی نیستی.")
 	else:
 		await dialogue.say("citizen", "angry", "مردم به خیابان‌ها آمده‌اند! گرانی و بیکاری دیگر قابل تحمل نیست. دولت مجبور شد تو را برکنار کند.")
+	if GameState.debug.has("autoplay"):
+		_ap_fail("FIRED by %s  (people %.0f  gov %.0f)" % ["government" if by_gov else "people", people, gov])
+		return
 	Sfx.play("lose")
 	var body := "رضایت دولت به صفر رسید. باید بین خواسته‌ی دولت و ثبات قیمت تعادل برقرار کنی." if by_gov else "رضایت مردم به صفر رسید. تورم و بیکاری بالا مردم را خشمگین می‌کند."
 	var i: int = await modal.open("اخراج شدی!", body, [["دوباره", "PrimaryButton"], ["نقشه‌ی کمپین", "SecondaryButton"]])
@@ -500,3 +530,54 @@ func _debug_auto() -> void:
 		hud.add_news(Narrator.make_news(prev, econ, g, pending))
 		_update_meters()
 	_update_year_label()
+
+
+# ---------- autoplay: پیشرفت و توقف فوری ----------
+func _ap_plan() -> Dictionary:
+	return AUTOPLAY_PLAN.get(cfg.id, {})
+
+
+func _ap_setup() -> void:
+	coach.skipped = true  # راهنما در اجرای خودکار رد می‌شود
+	seed(int(GameState.debug.get("seed", "1")))  # رویدادهای تصادفی تکرارپذیر
+	_ap_log("start  %s  (%d years)" % [cfg.title, int(cfg.years)])
+	_ap_watchdog = Timer.new()
+	_ap_watchdog.one_shot = true
+	_ap_watchdog.process_mode = Node.PROCESS_MODE_ALWAYS
+	_ap_watchdog.timeout.connect(func(): _ap_fail("STUCK: no year finished in %ds" % int(AUTOPLAY_STALL_SEC)))
+	add_child(_ap_watchdog)
+	_ap_watchdog.start(AUTOPLAY_STALL_SEC)
+
+
+func _ap_log(msg: String) -> void:
+	if not GameState.debug.has("autoplay"):
+		return
+	print("[autoplay] ch%d %s | %s" % [cfg.num, cfg.id, msg])
+	if _ap_watchdog:
+		_ap_watchdog.start(AUTOPLAY_STALL_SEC)
+
+
+func _ap_fail(msg: String) -> void:
+	_ap_log(msg)
+	print("[autoplay] FAIL")
+	get_tree().quit(1)
+
+
+## بهترین چاپ پول امسال: همه‌ی مقدارهای اسلایدر را با Economy.step امتحان می‌کند
+func _ap_money() -> float:
+	if GameState.debug.has("money"):
+		return float(GameState.debug.money)
+	var best := 0.0
+	var best_loss := INF
+	var sl: Range = hud.money_slider
+	var pct := sl.min_value
+	while pct <= sl.max_value:
+		var pol := policy.duplicate()
+		pol.money_change = pct / 100.0
+		var n: Dictionary = Economy.step(econ, pol, pending)
+		var loss: float = absf(n.inflation - 0.02) + 2.0 * maxf(0.0, n.unemployment - 0.02)
+		if loss < best_loss:
+			best_loss = loss
+			best = pct
+		pct += 1.0
+	return best

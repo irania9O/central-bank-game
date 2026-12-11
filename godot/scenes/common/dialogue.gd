@@ -15,6 +15,7 @@ var _hint: Label
 var _typing := false
 var _tween: Tween
 var _options: Array = []
+var auto_pick := -1  ## autoplay: گزینه‌ی انتخاب بعدی (۱- یعنی --pick)
 var _accepting := false
 
 
@@ -191,4 +192,9 @@ func _auto() -> void:
 	_finish_typing()
 	if GameState.debug.has("hold") and not _options.is_empty():
 		return
-	_closed.emit(-1 if _options.is_empty() else int(GameState.debug.get("pick", "0")))
+	if _options.is_empty():
+		_closed.emit(-1)
+		return
+	var i := auto_pick if auto_pick >= 0 else int(GameState.debug.get("pick", "0"))
+	auto_pick = -1
+	_closed.emit(clampi(i, 0, _options.size() - 1))
